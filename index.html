@@ -72,7 +72,8 @@
         .case-item { min-width: 80px; height: 80px; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
         .case-item img { width: 60px; height: 60px; object-fit: contain; }
         .case-marker { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: red; z-index: 10; transform: translateX(-50%); }
-                .crash-bar-bg { width: 100%; height: 20px; background: #111; border-radius: 10px; margin: 20px 0; position: relative; overflow: hidden; border: 1px solid #333; }
+
+        .crash-bar-bg { width: 100%; height: 20px; background: #111; border-radius: 10px; margin: 20px 0; position: relative; overflow: hidden; border: 1px solid #333; }
         .crash-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.1s linear; }
         .crash-ship { position: absolute; top: -5px; left: 0%; font-size: 24px; transition: left 0.1s linear; transform: translateX(-50%); filter: drop-shadow(0 0 5px #fff); }
         .crash-boom { animation: boom 0.5s ease-out; }
@@ -99,7 +100,7 @@
         <button class="btn-main" onclick="checkSubscription()">Я ПОДПИСАЛСЯ</button>
     </div>
 
-    <video autoplay loop muted playsinline id="bg-video"><source src="https://yourimageshare.com/ib/K8KlPFYYah.mp4" type="video/mp4"></video>
+        <video autoplay loop muted playsinline id="bg-video"><source src="https://yourimageshare.com/ib/K8KlPFYYah.mp4" type="video/mp4"></video>
     <div class="overlay"></div>
 
     <header>
@@ -110,17 +111,16 @@
         </div>
     </header>
 
+    <!-- ЭКРАНЫ -->
     <div class="tab-content active" id="tab-games">
         <div class="promo-banners">
             <a href="https://t.me/noplayhub" target="_blank" class="banner"><div class="banner-icon"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></div><div class="banner-text"><h4>Наш канал</h4><p>Розыгрыши и новости</p></div><div class="banner-btn">ПЕРЕЙТИ</div></a>
             <a href="https://t.me/nosalerchat" target="_blank" class="banner"><div class="banner-icon" style="background:#10b981;"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div><div class="banner-text"><h4>Наш чат</h4><p>Общение</p></div><div class="banner-btn">ПЕРЕЙТИ</div></a>
         </div>
-        
         <div class="games-grid">
             <div class="game-card" onclick="openCase('free', 0)"><img src="https://i.ibb.co/CK8ZGBbs/399-20261127011759.png"><h3>Фри Кейс</h3></div>
             <div class="game-card" onclick="openCase('case1', 1)"><img src="https://i.ibb.co/RGCPyCx2/400-20261127011851.png"><h3>Кейс 1 TON</h3></div>
             <div class="game-card" onclick="openCase('case10', 10)"><img src="https://i.ibb.co/Y7NPRTvg/401-20261127011527.png"><h3>Кейс 10 TON</h3></div>
-            
             <div class="game-card" onclick="openMines()"><img src="https://i.ibb.co/chkBP301/image.png"><h3>Мины</h3></div>
             <div class="game-card" onclick="openCrash()"><img src="https://i.ibb.co/d4CCjjxm/image.png"><h3>Ракетка</h3></div>
             <div class="game-card" onclick="openUpgrade()"><img src="https://i.ibb.co/qMy39d5G/image.png"><h3>Апгрейдер</h3></div>
@@ -139,16 +139,6 @@
                 <button class="btn-main" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="copyRef()">КОПИРОВАТЬ</button>
             </div>
         </div>
-         <div class="tab-content" id="tab-profile">
-        <div class="profile-box" style="width:100%; max-width:400px; background:var(--card); padding:20px; border-radius:16px; margin-bottom:15px;">
-            <h3>Реферальная система</h3>
-            <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Заработано с рефов:</span> <span id="ref-earned">0.00 TON</span></div>
-            <div style="display:flex; background:rgba(0,0,0,0.5); padding:10px; border-radius:10px; align-items:center; justify-content:space-between;">
-                <span id="ref-link-text" style="font-size:12px; color:#aaa;">Загрузка...</span>
-                <button class="btn-main" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="copyRef()">КОПИРОВАТЬ</button>
-            </div>
-        </div>
-
         <div class="profile-box" style="width:100%; max-width:400px; background:var(--card); padding:20px; border-radius:16px; margin-top:15px;">
             <h3>Промокод</h3>
             <div style="display:flex; gap:10px;">
@@ -158,6 +148,7 @@
         </div>
     </div>
 
+    <!-- МОДАЛКИ (ВЫНЕСЕНЫ ИЗ ВКЛАДОК!) -->
     <div class="modal" id="caseModal"><div class="modal-box">
         <h2 id="caseTitle">КЕЙС</h2>
         <div class="case-track" id="caseTrack"><div class="case-marker"></div></div>
@@ -193,16 +184,19 @@
         <div id="crashPlay" style="display:none;"><button class="btn-main btn-green" onclick="cashoutCrash()">ЗАБРАТЬ <span id="crashWin">0.00</span> TON</button></div>
         <button class="btn-close" onclick="closeCrash()">ЗАКРЫТЬ</button>
     </div></div>
+        <div class="modal" id="crashModal"><div class="modal-box">
+        <h2 id="crashMult" style="font-size:40px; color:var(--gold);">1.00x</h2>
+        <div class="crash-bar-bg" id="crashBarBg">
+            <div class="crash-bar-fill" id="crashBarFill"></div>
+            <div class="crash-ship" id="crashShip">🚀</div>
+        </div>
+        <div id="crashControls"><input type="number" id="crashBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" onclick="startCrash()">ЗАПУСТИТЬ</button></div>
+        <div id="crashPlay" style="display:none;"><button class="btn-main btn-green" onclick="cashoutCrash()">ЗАБРАТЬ <span id="crashWin">0.00</span> TON</button></div>
+        <button class="btn-close" onclick="closeCrash()">ЗАКРЫТЬ</button>
+    </div></div>
 
     <div class="modal" id="minesModal"><div class="modal-box">
         <h2>МИНЫ</h2>
-        <div id="minesControls"><input type="number" id="minesBet" class="input-field" placeholder="Ставка в TON" min="1"><select id="minesCount" class="input-field"><option value="1">1 мина</option><option value="3" selected>3 мины</option><option value="5">5 мин</option><option value="10">10 мин</option></select><button class="btn-main" onclick="startMines()">НАЧАТЬ</button></div>
-        <div id="minesPlay" style="display:none;"><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Множитель: <b id="minesMult">x1.00</b></span><span>Выигрыш: <b id="minesWin" style="color:var(--gold);">0.00 TON</b></span></div><div class="mines-grid" id="minesGrid"></div><button class="btn-main btn-green" onclick="cashoutMines()">ЗАБРАТЬ</button></div>
-        <button class="btn-close" onclick="closeMines()">ЗАКРЫТЬ</button>
-    </div></div>
-
-    <div class="modal" id="wheelModal"><div class="modal-box"><h2>РУЛЕТКА</h2><div class="wheel-container" id="wheelObj"><div class="wheel-center"></div></div><input type="number" id="wheelBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" id="wheelBtn" onclick="spinWheel()">КРУТИТЬ</button><button class="btn-close" onclick="closeModal('wheelModal')">ЗАКРЫТЬ</button></div></div>
-    <h2>МИНЫ</h2>
         <div id="minesControls"><input type="number" id="minesBet" class="input-field" placeholder="Ставка в TON" min="1"><select id="minesCount" class="input-field"><option value="1">1 мина</option><option value="3" selected>3 мины</option><option value="5">5 мин</option><option value="10">10 мин</option></select><button class="btn-main" onclick="startMines()">НАЧАТЬ</button></div>
         <div id="minesPlay" style="display:none;"><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Множитель: <b id="minesMult">x1.00</b></span><span>Выигрыш: <b id="minesWin" style="color:var(--gold);">0.00 TON</b></span></div><div class="mines-grid" id="minesGrid"></div><button class="btn-main btn-green" onclick="cashoutMines()">ЗАБРАТЬ</button></div>
         <button class="btn-close" onclick="closeMines()">ЗАКРЫТЬ</button>
@@ -305,6 +299,13 @@
             
             track.style.transition = 'transform 3s cubic-bezier(0.15, 0.9, 0.25, 1)';
             track.style.transform = 'translateX(-500px)';
+            void track.offsetWidth;
+            
+            const res = await api('/api/case/open', { id: userId, caseType: currentCaseType, price: currentCasePrice });
+            if (res.error) { isSpinningCase = false; btn.disabled = false; return tg.showAlert(res.error); }
+            
+            track.style.transition = 'transform 3s cubic-bezier(0.15, 0.9, 0.25, 1)';
+            track.style.transform = 'translateX(-500px)';
 
             setTimeout(() => {
                 isSpinningCase = false; btn.disabled = false;
@@ -358,7 +359,8 @@
         }
         function sellItem(id, value) { tg.showAlert(`Вы продали предмет за ${value} TON`); closeModal('invModal'); }
         function selectUpgItem(id, img) { upgItemId = id; document.getElementById('upgSlotLeft').innerHTML = `<img src="${img}" style="width:100%;">`; closeModal('invModal'); }
-           let upgItemId = null, upgMultiplier = 2;
+
+        let upgItemId = null, upgMultiplier = 2;
         function openUpgrade() { document.getElementById('upgradeModal').classList.add('active'); document.getElementById('upgSlotLeft').innerHTML = 'Выбрать'; document.getElementById('upgSlotRight').innerHTML = '?'; upgItemId = null; }
         function setUpgMult(mult, btn) { upgMultiplier = mult; document.querySelectorAll('#upgradeModal .btn-main').forEach(b => b.style.background = 'var(--accent)'); btn.style.background = 'var(--accent-glow)'; }
         async function doUpgrade() {
@@ -409,7 +411,6 @@
             document.getElementById('crashPlay').style.display = 'none';
             setTimeout(closeCrash, 1500);
         }
-
         let mGameId = null, mBet = 0, mOpened = 0, mMult = 1.0, mMines = 3;
         function openMines() { document.getElementById('minesModal').classList.add('active'); resetMines(); }
         function closeMines() { closeModal('minesModal'); checkSubscription(); }
@@ -462,7 +463,8 @@
                 else { tg.showAlert('Сектор 0. Вы проиграли.'); }
             }, 4200);
         }
-            let cupsBetVal = 0;
+
+        let cupsBetVal = 0;
         function openCups() { document.getElementById('cupsModal').classList.add('active'); resetCups(); }
         function closeCups() { closeModal('cupsModal'); checkSubscription(); }
         function resetCups() { 
