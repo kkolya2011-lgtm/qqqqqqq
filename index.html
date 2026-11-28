@@ -56,10 +56,6 @@
         .wheel-container { position: relative; width: 250px; height: 250px; margin: 0 auto 20px; border-radius: 50%; border: 5px solid var(--accent-glow); display: flex; align-items: center; justify-content: center; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); background: conic-gradient(#10b981 0 45deg, #333 45deg 90deg, #1e3a8a 90deg 135deg, #333 135deg 180deg, #10b981 180deg 225deg, #333 225deg 270deg, #1e3a8a 270deg 315deg, #333 315deg 360deg); }
         .wheel-center { width: 50px; height: 50px; background: #000; border-radius: 50%; z-index: 2; border: 2px solid #fff; }
 
-        .cups-container { display: flex; justify-content: space-around; margin: 20px 0; font-size: 50px; cursor: pointer; }
-        .cup { transition: 0.2s; }
-        .cup:active { transform: scale(0.9); }
-
         .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: rgba(21, 26, 38, 0.95); backdrop-filter: blur(10px); display: flex; border-top: 1px solid rgba(255,255,255,0.05); z-index: 50; }
         .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
         .nav-item.active { color: var(--accent-glow); }
@@ -71,12 +67,28 @@
         .upg-slot { width: 80px; height: 80px; background: #111; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 2px dashed #444; cursor: pointer; font-size: 10px; color: #888;}
         .upg-slot img { width: 60px; height: 60px; object-fit: contain;}
         .upg-arrow { font-size: 24px; color: var(--accent-glow); }
-        
-        /* КЕЙСЫ */
-        .case-track { display: flex; gap: 10px; overflow: hidden; width: 100%; padding: 10px; background: #000; border-radius: 10px; margin-bottom: 20px; position: relative; }
+
+        .case-track { display: flex; gap: 10px; overflow: hidden; width: 100%; padding: 10px; background: #000; border-radius: 10px; margin-bottom: 20px; position: relative; height: 100px; }
         .case-item { min-width: 80px; height: 80px; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
         .case-item img { width: 60px; height: 60px; object-fit: contain; }
         .case-marker { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: red; z-index: 10; transform: translateX(-50%); }
+                .crash-bar-bg { width: 100%; height: 20px; background: #111; border-radius: 10px; margin: 20px 0; position: relative; overflow: hidden; border: 1px solid #333; }
+        .crash-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.1s linear; }
+        .crash-ship { position: absolute; top: -5px; left: 0%; font-size: 24px; transition: left 0.1s linear; transform: translateX(-50%); filter: drop-shadow(0 0 5px #fff); }
+        .crash-boom { animation: boom 0.5s ease-out; }
+        @keyframes boom { 0% { filter: brightness(3) hue-rotate(90deg); } 100% { filter: brightness(1); } }
+
+        .cups-container { display: flex; justify-content: space-around; margin: 30px 0; }
+        .cup-btn { width: 80px; height: 100px; background: linear-gradient(180deg, #3b82f6 0%, #1e3a8a 100%); border-radius: 10px 10px 40px 40px; border: 2px solid #60a5fa; display: flex; align-items: center; justify-content: center; font-size: 40px; box-shadow: 0 10px 15px rgba(0,0,0,0.5); transition: 0.3s; cursor: pointer; position: relative; }
+        .cup-btn:active { transform: translateY(-10px); }
+        .cup-ball { position: absolute; bottom: -30px; font-size: 30px; opacity: 0; transition: 0.3s; }
+        .cup-win { border-color: #10b981; box-shadow: 0 0 20px #10b981; }
+
+        .claw-box { width: 100%; height: 200px; background: #111; border: 2px solid var(--accent-glow); border-radius: 10px; position: relative; overflow: hidden; margin-bottom: 15px; }
+        .claw-rail { position: absolute; top: 0; left: 0; right: 0; height: 10px; background: #333; }
+        .claw-arm { position: absolute; top: 10px; left: 50%; width: 4px; height: 50px; background: #888; transform: translateX(-50%); transition: height 1s ease-in-out; }
+        .claw-grip { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); font-size: 20px; }
+        .claw-prizes { position: absolute; bottom: 0; width: 100%; display: flex; justify-content: space-around; padding: 10px; font-size: 30px; background: linear-gradient(to top, #1e3a8a, transparent); }
     </style>
 </head>
 <body>
@@ -105,32 +117,29 @@
         </div>
         
         <div class="games-grid">
-            <!-- 1. Кейсы -->
             <div class="game-card" onclick="openCase('free', 0)"><img src="https://i.ibb.co/CK8ZGBbs/399-20261127011759.png"><h3>Фри Кейс</h3></div>
             <div class="game-card" onclick="openCase('case1', 1)"><img src="https://i.ibb.co/RGCPyCx2/400-20261127011851.png"><h3>Кейс 1 TON</h3></div>
             <div class="game-card" onclick="openCase('case10', 10)"><img src="https://i.ibb.co/Y7NPRTvg/401-20261127011527.png"><h3>Кейс 10 TON</h3></div>
             
-            <!-- 2. Минки -->
             <div class="game-card" onclick="openMines()"><img src="https://i.ibb.co/chkBP301/image.png"><h3>Мины</h3></div>
-            
-            <!-- 3. Ракетка -->
             <div class="game-card" onclick="openCrash()"><img src="https://i.ibb.co/d4CCjjxm/image.png"><h3>Ракетка</h3></div>
-            
-            <!-- 4. Апгрейдер -->
             <div class="game-card" onclick="openUpgrade()"><img src="https://i.ibb.co/qMy39d5G/image.png"><h3>Апгрейдер</h3></div>
-            
-            <!-- 5. Кран -->
             <div class="game-card" onclick="openClaw()"><img src="https://i.ibb.co/HLwPtyTV/Telegram.png"><h3>Кран</h3></div>
-            
-            <!-- 6. Наперстки -->
             <div class="game-card" onclick="openCups()"><img src="https://i.ibb.co/qMNRD4rT/image.png"><h3>Наперстки</h3></div>
-            
-            <!-- 7. Рулетка -->
             <div class="game-card" onclick="openWheel()"><img src="https://i.ibb.co/bjqvWQPS/image.png"><h3>Рулетка</h3></div>
         </div>
     </div>
 
     <div class="tab-content" id="tab-profile">
+        <div class="profile-box" style="width:100%; max-width:400px; background:var(--card); padding:20px; border-radius:16px; margin-bottom:15px;">
+            <h3>Реферальная система</h3>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Заработано с рефов:</span> <span id="ref-earned">0.00 TON</span></div>
+            <div style="display:flex; background:rgba(0,0,0,0.5); padding:10px; border-radius:10px; align-items:center; justify-content:space-between;">
+                <span id="ref-link-text" style="font-size:12px; color:#aaa;">Загрузка...</span>
+                <button class="btn-main" style="width:auto; margin:0; padding:5px 10px; font-size:12px;" onclick="copyRef()">КОПИРОВАТЬ</button>
+            </div>
+        </div>
+         <div class="tab-content" id="tab-profile">
         <div class="profile-box" style="width:100%; max-width:400px; background:var(--card); padding:20px; border-radius:16px; margin-bottom:15px;">
             <h3>Реферальная система</h3>
             <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Заработано с рефов:</span> <span id="ref-earned">0.00 TON</span></div>
@@ -149,7 +158,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛКА КЕЙСОВ -->
     <div class="modal" id="caseModal"><div class="modal-box">
         <h2 id="caseTitle">КЕЙС</h2>
         <div class="case-track" id="caseTrack"><div class="case-marker"></div></div>
@@ -177,7 +185,10 @@
 
     <div class="modal" id="crashModal"><div class="modal-box">
         <h2 id="crashMult" style="font-size:40px; color:var(--gold);">1.00x</h2>
-        <div id="crashIcon" style="font-size:50px; margin-bottom:20px;">🚀</div>
+        <div class="crash-bar-bg" id="crashBarBg">
+            <div class="crash-bar-fill" id="crashBarFill"></div>
+            <div class="crash-ship" id="crashShip">🚀</div>
+        </div>
         <div id="crashControls"><input type="number" id="crashBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" onclick="startCrash()">ЗАПУСТИТЬ</button></div>
         <div id="crashPlay" style="display:none;"><button class="btn-main btn-green" onclick="cashoutCrash()">ЗАБРАТЬ <span id="crashWin">0.00</span> TON</button></div>
         <button class="btn-close" onclick="closeCrash()">ЗАКРЫТЬ</button>
@@ -191,10 +202,39 @@
     </div></div>
 
     <div class="modal" id="wheelModal"><div class="modal-box"><h2>РУЛЕТКА</h2><div class="wheel-container" id="wheelObj"><div class="wheel-center"></div></div><input type="number" id="wheelBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" id="wheelBtn" onclick="spinWheel()">КРУТИТЬ</button><button class="btn-close" onclick="closeModal('wheelModal')">ЗАКРЫТЬ</button></div></div>
+    <h2>МИНЫ</h2>
+        <div id="minesControls"><input type="number" id="minesBet" class="input-field" placeholder="Ставка в TON" min="1"><select id="minesCount" class="input-field"><option value="1">1 мина</option><option value="3" selected>3 мины</option><option value="5">5 мин</option><option value="10">10 мин</option></select><button class="btn-main" onclick="startMines()">НАЧАТЬ</button></div>
+        <div id="minesPlay" style="display:none;"><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Множитель: <b id="minesMult">x1.00</b></span><span>Выигрыш: <b id="minesWin" style="color:var(--gold);">0.00 TON</b></span></div><div class="mines-grid" id="minesGrid"></div><button class="btn-main btn-green" onclick="cashoutMines()">ЗАБРАТЬ</button></div>
+        <button class="btn-close" onclick="closeMines()">ЗАКРЫТЬ</button>
+    </div></div>
 
-    <div class="modal" id="cupsModal"><div class="modal-box"><h2>НАПЕРСТКИ</h2><div style="font-size:50px; margin-bottom:15px;" id="cupsDisplay">👀 🥤 🥤 🥤</div><div class="cups-container" id="cupsPlay" style="display:none;"><div class="cup" onclick="playCups(1)">🥤</div><div class="cup" onclick="playCups(2)">🥤</div><div class="cup" onclick="playCups(3)">🥤</div></div><div id="cupsControls"><input type="number" id="cupsBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" onclick="startCups()">ИГРАТЬ</button></div><button class="btn-close" onclick="closeCups()">ЗАКРЫТЬ</button></div></div>
+    <div class="modal" id="wheelModal"><div class="modal-box"><h2>РУЛЕТКА</h2><div class="wheel-container" id="wheelObj"><div class="wheel-center"></div></div><input type="number" id="wheelBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" id="wheelBtn" onclick="spinWheel()">КРУТИТЬ</button><button class="btn-close" onclick="closeModal('wheelModal')">ЗАКРЫТЬ</button></div></div>
 
-    <div class="modal" id="clawModal"><div class="modal-box"><h2>КРАН</h2><div style="font-size:50px; margin-bottom:20px;" id="clawIcon">🕹️</div><input type="number" id="clawBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" id="clawBtn" onclick="playClaw()">ОПУСТИТЬ КРАН</button><button class="btn-close" onclick="closeModal('clawModal')">ЗАКРЫТЬ</button></div></div>
+    <div class="modal" id="cupsModal"><div class="modal-box">
+        <h2>НАПЕРСТКИ</h2>
+        <div style="font-size:16px; margin-bottom:15px; color:var(--text-muted);" id="cupsDisplay">Найди шарик</div>
+        <div class="cups-container" id="cupsPlay" style="display:none;">
+            <div class="cup-btn" onclick="playCups(1)">🥤<div class="cup-ball" id="ball1">🔴</div></div>
+            <div class="cup-btn" onclick="playCups(2)">🥤<div class="cup-ball" id="ball2">🔴</div></div>
+            <div class="cup-btn" onclick="playCups(3)">🥤<div class="cup-ball" id="ball3">🔴</div></div>
+        </div>
+        <div id="cupsControls"><input type="number" id="cupsBet" class="input-field" placeholder="Ставка в TON" min="1"><button class="btn-main" onclick="startCups()">ИГРАТЬ</button></div>
+        <button class="btn-close" onclick="closeCups()">ЗАКРЫТЬ</button>
+    </div></div>
+
+    <div class="modal" id="clawModal"><div class="modal-box">
+        <h2>КРАН</h2>
+        <div class="claw-box">
+            <div class="claw-rail"></div>
+            <div class="claw-arm" id="clawArm">
+                <div class="claw-grip">🕸️</div>
+            </div>
+            <div class="claw-prizes">🧸 💎 🎁 🔔 ⭐</div>
+        </div>
+        <input type="number" id="clawBet" class="input-field" placeholder="Ставка в TON" min="1">
+        <button class="btn-main" id="clawBtn" onclick="playClaw()">ОПУСТИТЬ КРАН</button>
+        <button class="btn-close" onclick="closeModal('clawModal')">ЗАКРЫТЬ</button>
+    </div></div>
 
     <div class="modal" id="depositModal"><div class="modal-box"><h2>ПОПОЛНЕНИЕ</h2><input type="number" class="input-field" id="deposit-amount" placeholder="Сумма TON" min="1"><button class="btn-main" onclick="payDeposit()">ОПЛАТИТЬ</button><button class="btn-close" onclick="closeModal('depositModal')">ОТМЕНА</button></div></div>
 
@@ -225,16 +265,6 @@
                 document.getElementById('ref-earned').innerText = (res.ref_earned || 0).toFixed(2) + ' TON';
             } else {
                 document.getElementById('sub-block').style.display = 'flex';
-                   async function checkSubscription() {
-            const res = await api('/api/login', { id: userId });
-            if (res && res.isSubscribed === true) {
-                document.getElementById('sub-block').style.display = 'none';
-                document.getElementById('ref-link-text').innerText = `t.me/noplayrobot?start=${userId}`;
-                balance = res.balance; 
-                document.getElementById('balance-amount').innerText = balance.toFixed(2); 
-                document.getElementById('ref-earned').innerText = (res.ref_earned || 0).toFixed(2) + ' TON';
-            } else {
-                document.getElementById('sub-block').style.display = 'flex';
                 if (res && res.isSubscribed === false) tg.showAlert('Вы подписались не на всё!');
             }
         }
@@ -245,14 +275,7 @@
         function copyRef() { navigator.clipboard.writeText(document.getElementById('ref-link-text').innerText).then(() => tg.showAlert('Скопировано!')); }
         function openDeposit() { document.getElementById('depositModal').classList.add('active'); }
 
-        // --- КЕЙСЫ ---
         let currentCaseType = '', currentCasePrice = 0, isSpinningCase = false;
-        const caseData = {
-            free: [{img: 'https://s6.iimage.su/s/26/gXFGm2lxPtthQRd6mrbESJy1ymjYjeMKQqYzE8gfe.jpg', name: '0.01 TON'}, {img: 'https://s6.iimage.su/s/26/g4ef9m9xzFMsk0SNJwmATk8FfKfQ0wDzjGvbIp16d.webp', name: 'Сердечко'}],
-            case1: [{img: 'https://s6.iimage.su/s/26/g4ef9m9xzFMsk0SNJwmATk8FfKfQ0wDzjGvbIp16d.webp', name: 'Сердечко'}, {img: 'https://i.ibb.co/HLwPtyTV/Telegram.png', name: 'Мишка'}],
-            case10: [{img: 'https://telegifter.ru/wp-content/themes/gifts/assets/img/gifts/noupdate/Toy%20Bear.webp', name: 'Toy Bear'}, {img: 'https://telegifter.ru/wp-content/themes/gifts/assets/img/gifts/noupdate/Top%20Hat.webp', name: 'Top Hat'}]
-        };
-
         function openCase(type, price) {
             if (isSpinningCase) return;
             if (balance < price) return tg.showAlert('Мало средств!');
@@ -261,44 +284,32 @@
             document.getElementById('caseBtn').innerText = `ОТКРЫТЬ ЗА ${price} TON`;
             document.getElementById('caseTrack').innerHTML = '<div class="case-marker"></div>';
         }
-
         function closeCase() { if(isSpinningCase) return; closeModal('caseModal'); checkSubscription(); }
-
         async function spinCase() {
             if (isSpinningCase) return;
             if (balance < currentCasePrice) return tg.showAlert('Мало средств!');
-            
             isSpinningCase = true;
             const btn = document.getElementById('caseBtn'); btn.disabled = true;
             const track = document.getElementById('caseTrack');
-            
-            // Визуальный спин
-            let items = caseData[currentCaseType];
             let html = '<div class="case-marker"></div>';
             for(let i=0; i<30; i++) {
-                let item = items[Math.floor(Math.random() * items.length)];
-                html += `<div class="case-item"><img src="${item.img}"></div>`;
+                let item = currentCaseType === 'free' ? 'https://s6.iimage.su/s/26/gXFGm2lxPtthQRd6mrbESJy1ymjYjeMKQqYzE8gfe.jpg' : 'https://i.ibb.co/HLwPtyTV/Telegram.png';
+                html += `<div class="case-item"><img src="${item}"></div>`;
             }
             track.innerHTML = html;
+            track.style.transition = 'none'; track.style.transform = 'translateX(0)';
+            void track.offsetWidth;
             
-            // Отправляем на сервер
             const res = await api('/api/case/open', { id: userId, caseType: currentCaseType, price: currentCasePrice });
+            if (res.error) { isSpinningCase = false; btn.disabled = false; return tg.showAlert(res.error); }
             
-            if (res.error) {
-                isSpinningCase = false; btn.disabled = false;
-                return tg.showAlert(res.error);
-            }
-
-            updateBal(balance - currentCasePrice + (res.gift.value || 0)); // Если выпал тон - вернули
-            
-            // Анимация прокрутки
-            track.style.transition = 'transform 3s ease-out';
-            track.style.transform = 'translateX(-500px)'; // Условно останавливаем
+            track.style.transition = 'transform 3s cubic-bezier(0.15, 0.9, 0.25, 1)';
+            track.style.transform = 'translateX(-500px)';
 
             setTimeout(() => {
                 isSpinningCase = false; btn.disabled = false;
-                track.style.transition = 'none'; track.style.transform = 'translateX(0)';
                 tg.showAlert(`Вы выиграли: ${res.gift.name}`);
+                updateBal(balance - currentCasePrice + (res.addedToBal ? res.gift.value : 0)); 
                 closeCase();
             }, 3000);
         }
@@ -322,7 +333,7 @@
                 const payload = btoa(unescape(encodeURIComponent(res.comment)));
                 const tx = { validUntil: Math.floor(Date.now() / 1000) + 600, messages: [{ address: res.wallet, amount: (amount * 1e9).toString(), payload: payload }] };
                 await tonConnectUI.sendTransaction(tx);
-                tg.showAlert('Ждем подтверждения сети...');
+                tg.showAlert('Ждем подтверждения...');
                 let checks = 0;
                 const interval = setInterval(async () => {
                     checks++;
@@ -332,7 +343,8 @@
                 }, 5000);
             } catch(e) { tg.showAlert('Отменено или ошибка'); }
         }
-                        async function openInventory(forUpgrade = false) {
+
+        async function openInventory(forUpgrade = false) {
             document.getElementById('invModal').classList.add('active');
             document.getElementById('inv-list').innerHTML = 'Загрузка...';
             const res = await api('/api/inventory', { id: userId });
@@ -344,12 +356,9 @@
                     </div>`).join('');
             } else { document.getElementById('inv-list').innerHTML = '<div style="color: #888; padding: 20px;">Инвентарь пуст</div>'; }
         }
-        
         function sellItem(id, value) { tg.showAlert(`Вы продали предмет за ${value} TON`); closeModal('invModal'); }
         function selectUpgItem(id, img) { upgItemId = id; document.getElementById('upgSlotLeft').innerHTML = `<img src="${img}" style="width:100%;">`; closeModal('invModal'); }
-
-        // --- АПГРЕЙДЕР ---
-        let upgItemId = null, upgMultiplier = 2;
+           let upgItemId = null, upgMultiplier = 2;
         function openUpgrade() { document.getElementById('upgradeModal').classList.add('active'); document.getElementById('upgSlotLeft').innerHTML = 'Выбрать'; document.getElementById('upgSlotRight').innerHTML = '?'; upgItemId = null; }
         function setUpgMult(mult, btn) { upgMultiplier = mult; document.querySelectorAll('#upgradeModal .btn-main').forEach(b => b.style.background = 'var(--accent)'); btn.style.background = 'var(--accent-glow)'; }
         async function doUpgrade() {
@@ -361,11 +370,10 @@
             else { tg.showAlert(`СГОРЕЛ!`); document.getElementById('upgSlotRight').innerHTML = '💥'; upgItemId = null; }
         }
 
-        // --- РАКЕТКА ---
         let cInterval, cMult = 1, cBet = 0, cGameId = null, cCrashPt = 0;
         function openCrash() { document.getElementById('crashModal').classList.add('active'); resetCrash(); }
         function closeCrash() { clearInterval(cInterval); closeModal('crashModal'); checkSubscription(); }
-        function resetCrash() { document.getElementById('crashMult').innerText = '1.00x'; document.getElementById('crashMult').style.color = 'var(--gold)'; document.getElementById('crashIcon').innerText = '🚀'; document.getElementById('crashControls').style.display = 'block'; document.getElementById('crashPlay').style.display = 'none'; cMult = 1.00; }
+        function resetCrash() { document.getElementById('crashMult').innerText = '1.00x'; document.getElementById('crashMult').style.color = 'var(--gold)'; document.getElementById('crashBarFill').style.width = '0%'; document.getElementById('crashShip').style.left = '0%'; document.getElementById('crashControls').style.display = 'block'; document.getElementById('crashPlay').style.display = 'none'; cMult = 1.00; }
         async function startCrash() {
             const bet = parseFloat(document.getElementById('crashBet').value);
             if (!bet || bet < 1) return tg.showAlert('Мин. ставка 1 TON');
@@ -380,10 +388,19 @@
                 cMult += 0.05;
                 document.getElementById('crashMult').innerText = cMult.toFixed(2) + 'x';
                 document.getElementById('crashWin').innerText = (cBet * cMult).toFixed(2);
+                let pct = Math.min((cMult / 3.0) * 100, 100);
+                document.getElementById('crashBarFill').style.width = pct + '%';
+                document.getElementById('crashShip').style.left = pct + '%';
                 if (cMult >= cCrashPt) { clearInterval(cInterval); crashBoom(); }
             }, 100);
         }
-        function crashBoom() { document.getElementById('crashMult').innerText = 'ВЗРЫВ'; document.getElementById('crashMult').style.color = 'red'; document.getElementById('crashIcon').innerText = '💥'; document.getElementById('crashPlay').style.display = 'none'; setTimeout(closeCrash, 2000); }
+        function crashBoom() { 
+            document.getElementById('crashMult').innerText = 'ВЗРЫВ'; 
+            document.getElementById('crashMult').style.color = 'red'; 
+            document.getElementById('crashBarBg').classList.add('crash-boom');
+            document.getElementById('crashPlay').style.display = 'none'; 
+            setTimeout(() => { document.getElementById('crashBarBg').classList.remove('crash-boom'); closeCrash(); }, 2000); 
+        }
         async function cashoutCrash() {
             clearInterval(cInterval);
             const res = await api('/api/crash/cashout', { id: userId, gameId: cGameId, multiplier: cMult, bet: cBet });
@@ -393,7 +410,6 @@
             setTimeout(closeCrash, 1500);
         }
 
-        // --- МИНЫ ---
         let mGameId = null, mBet = 0, mOpened = 0, mMult = 1.0, mMines = 3;
         function openMines() { document.getElementById('minesModal').classList.add('active'); resetMines(); }
         function closeMines() { closeModal('minesModal'); checkSubscription(); }
@@ -429,7 +445,6 @@
             if (res.success) { tg.showAlert(`Забрано ${win.toFixed(2)} TON`); updateBal(balance + win); closeMines(); }
         }
 
-        // --- РУЛЕТКА ---
         let wDeg = 0;
         function openWheel() { document.getElementById('wheelModal').classList.add('active'); }
         async function spinWheel() {
@@ -447,12 +462,16 @@
                 else { tg.showAlert('Сектор 0. Вы проиграли.'); }
             }, 4200);
         }
-
-        // --- НАПЕРСТКИ ---
-        let cupsBetVal = 0;
+            let cupsBetVal = 0;
         function openCups() { document.getElementById('cupsModal').classList.add('active'); resetCups(); }
         function closeCups() { closeModal('cupsModal'); checkSubscription(); }
-        function resetCups() { document.getElementById('cupsControls').style.display = 'block'; document.getElementById('cupsPlay').style.display = 'none'; document.getElementById('cupsDisplay').innerText = '👀 🥤 🥤 🥤'; }
+        function resetCups() { 
+            document.getElementById('cupsControls').style.display = 'block'; 
+            document.getElementById('cupsPlay').style.display = 'none'; 
+            document.getElementById('cupsDisplay').innerText = 'Найди шарик';
+            document.querySelectorAll('.cup-btn').forEach(c => c.classList.remove('cup-win'));
+            document.querySelectorAll('.cup-ball').forEach(b => b.style.opacity = '0');
+        }
         function startCups() {
             cupsBetVal = parseFloat(document.getElementById('cupsBet').value);
             if (!cupsBetVal || cupsBetVal < 1) return tg.showAlert('Мин. ставка 1 TON');
@@ -465,25 +484,47 @@
             const res = await api('/api/cups/play', { id: userId, bet: cupsBetVal, choice });
             updateBal(balance - cupsBetVal);
             document.getElementById('cupsPlay').style.display = 'none';
-            if (res.success) { document.getElementById('cupsDisplay').innerText = `🎉 Под стаканом ${choice} был шарик! +${res.win} TON`; updateBal(balance + res.win); }
-            else { document.getElementById('cupsDisplay').innerText = `💀 Пусто! Шарик был под ${res.rightChoice}`; }
+            
+            const rightChoice = res.success ? choice : res.rightChoice;
+            document.getElementById('ball' + rightChoice).style.opacity = '1';
+            document.querySelectorAll('.cup-btn')[rightChoice - 1].classList.add('cup-win');
+
+            if (res.success) { 
+                document.getElementById('cupsDisplay').innerText = `Вы угадали! +${res.win} TON`; 
+                updateBal(balance + res.win); 
+            }
+            else { 
+                document.getElementById('cupsDisplay').innerText = 'Вы не угадали!'; 
+            }
             setTimeout(closeCups, 3000);
         }
 
-        // --- КРАН ---
-        function openClaw() { document.getElementById('clawModal').classList.add('active'); document.getElementById('clawIcon').innerText = '🕹️'; }
+        function openClaw() { document.getElementById('clawModal').classList.add('active'); document.getElementById('clawArm').style.height = '50px'; document.getElementById('clawArm').innerHTML = '<div class="claw-grip">🕸️</div>'; }
         async function playClaw() {
             const bet = parseFloat(document.getElementById('clawBet').value);
             if (!bet || bet < 1) return tg.showAlert('Мин. ставка 1 TON');
             if (balance < bet) return tg.showAlert('Мало средств');
             const btn = document.getElementById('clawBtn'); btn.disabled = true;
-            document.getElementById('clawIcon').innerText = '⬇️';
+            
+            const arm = document.getElementById('clawArm');
+            arm.style.height = '150px';
+            arm.innerHTML = '<div class="claw-grip" style="transform: translateX(-50%) scale(1.5);">🕸️</div>';
+
             const res = await api('/api/claw/grab', { id: userId, bet });
             updateBal(balance - bet);
+
             setTimeout(() => {
                 btn.disabled = false;
-                if (res.success) { document.getElementById('clawIcon').innerText = '🧸'; tg.showAlert(`Успех! Вы вытащили подарок. +${res.win} TON`); updateBal(balance + res.win); }
-                else { document.getElementById('clawIcon').innerText = '💨'; tg.showAlert('Кран разжался! Вы промахнулись.'); }
+                if (res.success) {
+                    arm.style.height = '50px';
+                    arm.innerHTML = '<div class="claw-grip" style="font-size:30px;">🧸</div>';
+                    tg.showAlert(`Успех! +${res.win} TON`);
+                    updateBal(balance + res.win);
+                } else {
+                    arm.style.height = '50px';
+                    arm.innerHTML = '<div class="claw-grip">💨</div>';
+                    tg.showAlert('Кран разжался!');
+                }
             }, 1500);
         }
 
