@@ -78,6 +78,18 @@ bot.onText(/\/start(?: (.+))?/, (msg, match) => {
             if (ref) bot.sendMessage(ref, `По твоей ссылке зашел новый игрок!`).catch(()=>{});
         }
     });
+    bot.sendPhoto(userId, "https://i.ibb.co/Ps6WHbgm/IMG-20261129-170023-389.png", {
+        reply_markup: { inline_keyboard: [[{ text: "Открыть NoSaler", web_app: { url: "https://kkolya2011-lgtm.github.io/qqqqqqq/" } }]] }
+    });
+});
+const userId = String(msg.from.id);
+    const ref = match[1];
+    db.get("SELECT * FROM users WHERE id = ?", [userId], (err, row) => {
+        if (!row) {
+            db.run("INSERT OR IGNORE INTO users (id, ref_id) VALUES (?, ?)", [userId, ref || null]);
+            if (ref) bot.sendMessage(ref, `По твоей ссылке зашел новый игрок!`).catch(()=>{});
+        }
+    });
     bot.sendMessage(userId, "Жми кнопку ниже!", { reply_markup: { inline_keyboard: [[{ text: "Открыть nosaler", web_app: { url: "https://kkolya2011-lgtm.github.io/qqqqqqq/" } }]] } });
 });
 
