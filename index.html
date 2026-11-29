@@ -382,7 +382,7 @@
             if (cell.classList.contains('opened')) return;
             const res = await api('/api/mines/click', { id: userId, gameId: mGameId, cellIndex: idx, currentMultiplier: mMult });
             if (res.isMine) { cell.classList.add('opened', 'mine'); cell.innerText = '💥'; tg.showAlert('Взрыв! Вы проиграли.'); setTimeout(closeMines, 2000); }
-            else { cell.classList.add('opened'); cell.innerText = '💎'; mOpened++; mMult = 1 / (1 - (mOpened / (25 - mMines))); updateMinesUI(); }
+                        else { cell.classList.add('opened'); cell.innerText = '💎'; mOpened++; mMult = 1 / (1 - (mOpened / (25 - mMines))); updateMinesUI(); }
         }
         function updateMinesUI() { document.getElementById('minesMult').innerText = 'x' + mMult.toFixed(2); document.getElementById('minesWin').innerText = (mBet * mMult).toFixed(2) + ' TON'; }
         async function cashoutMines() {
