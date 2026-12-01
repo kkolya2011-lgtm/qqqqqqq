@@ -76,7 +76,10 @@ bot.onText(/\/start(?! pay_)(?: (.+))?/, (msg, match) => {
             if (ref) bot.sendMessage(ref, `По твоей ссылке зашел новый игрок!`).catch(()=>{});
         }
     });
+    const text = "Пополнить подарками — @zavistlivyy\nНе получается пополнить баланс? напишите нам @nosalerhelpbot\nОплатили а деньги не пришли на баланс? напишите нам и мы найдем решение @nosalerhelpbot\n\nСпасибо что используете наш сервис";
+
     bot.sendPhoto(userId, "https://i.ibb.co/Ps6WHbgm/IMG-20261129-170023-389.png", {
+        caption: text,
         reply_markup: { inline_keyboard: [[{ text: "Открыть NoSaler", web_app: { url: "https://kkolya2011-lgtm.github.io/qqqqqqq/" } }]] }
     });
 });
@@ -167,6 +170,7 @@ function pickGift(caseId) {
 
 app.post('/api/case/open', (req, res) => {
     const { id, caseType, price } = req.body;
+    
     if (price > 0) {
         db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
             if (!row || row.balance < price) return res.json({ error: 'Мало средств' });
@@ -181,12 +185,18 @@ app.post('/api/case/open', (req, res) => {
             }
         });
     } else {
+        // Логика для БЕСПЛАТНОГО кейса (раз в 24 часа)
         db.get("SELECT last_free_spin FROM users WHERE id = ?", [id], (err, row) => {
             const now = Date.now();
-            if (row && now - row.last_free_spin < 24 * 60 * 60 * 1000) {
+            
+            // Проверка: если время последнего спина больше 0 и прошло меньше 24ч - блок
+            if (row && row.last_free_spin > 0 && now - row.last_free_spin < 24 * 60 * 60 * 1000) {
                 return res.json({ error: 'Фри кейс доступен раз в 24 часа!' });
             }
+            
+            // Записываем новое время
             db.run("UPDATE users SET last_free_spin = ? WHERE id = ?", [now, id]);
+            
             const gift = pickGift(caseType);
             if (gift.name.includes('TON')) {
                 db.run("UPDATE users SET balance = balance + ? WHERE id = ?", [gift.value, id]);
@@ -198,6 +208,7 @@ app.post('/api/case/open', (req, res) => {
         });
     }
 });
+
                 db.run("INSERT INTO inventory (user_id, name, img, value) VALUES (?, ?, ?, ?)", [id, gift.name, gift.img, gift.value]);
                 res.json({ success: true, gift, a
         const gift = pickGift(caseType);
