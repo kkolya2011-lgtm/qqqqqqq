@@ -15,7 +15,7 @@ const CHANNELS = ['@noplayhub', '@nosalerchat'];
 const ADMIN_ID = 8452970548; 
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
-const db = new sqlite3.Database('./db_v7.sqlite'); // НОВАЯ БАЗА
+const db = new sqlite3.Database('./db_final14.sqlite');
 
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, balance REAL DEFAULT 0, ref_id TEXT, ref_earned REAL DEFAULT 0, last_free_spin INTEGER DEFAULT 0)`);
@@ -68,8 +68,8 @@ bot.on('message', (msg) => {
     }
 });
 
-// --- СТАРТ ---
-bot.onText(/\/start(?: (.+))?/, (msg, match) => {
+// --- СТАРТ С КАРТИНКОЙ ---
+bot.onText(/\/start(?! pay_)(?: (.+))?/, (msg, match) => {
     const userId = String(msg.from.id);
     const ref = match[1];
     db.get("SELECT * FROM users WHERE id = ?", [userId], (err, row) => {
@@ -82,18 +82,22 @@ bot.onText(/\/start(?: (.+))?/, (msg, match) => {
         reply_markup: { inline_keyboard: [[{ text: "Открыть NoSaler", web_app: { url: "https://kkolya2011-lgtm.github.io/qqqqqqq/" } }]] }
     });
 });
-const userId = String(msg.from.id);
-    const ref = match[1];
-    db.get("SELECT * FROM users WHERE id = ?", [userId], (err, row) => {
-        if (!row) {
-            db.run("INSERT OR IGNORE INTO users (id, ref_id) VALUES (?, ?)", [userId, ref || null]);
-            if (ref) bot.sendMessage(ref, `По твоей ссылке зашел новый игрок!`).catch(()=>{});
+
+// --- ПОПОЛНЕНИЕ ЧЕРЕЗ БОТА ---
+bot.onText(/\/start pay_(.+)/, (msg, match) => {
+    const chatId = msg.chat.id;
+    const amount = parseFloat(match[1]);
+    
+    const tonLink = `https://app.tonkeeper.com/transfer/${WALLET}?amount=${amount * 1000000000}&text=dep_${chatId}`;
+    
+    bot.sendMessage(chatId, `💸 Перейди по ссылке, чтобы отправить **${amount} TON** на наш кошелек.\n\nПосле оплаты деньги зачислятся автоматически (в течение минуты).`, {
+        parse_mode: 'Markdown',
+        reply_markup: {
+            inline_keyboard: [[{ text: `Оплатить ${amount} TON`, url: tonLink }]]
         }
     });
-    bot.sendMessage(userId, "Жми кнопку ниже!", { reply_markup: { inline_keyboard: [[{ text: "Открыть nosaler", web_app: { url: "https://kkolya2011-lgtm.github.io/qqqqqqq/" } }]] } });
 });
 
-// --- API ---
 app.post('/api/login', async (req, res) => {
     const { id } = req.body;
     let isSubscribed = true;
@@ -127,7 +131,6 @@ app.post('/api/promo/activate', (req, res) => {
     });
 });
 
-// --- КЕЙСЫ ---
 const giftsDB = {
     free: [
         { name: '0.01 TON', img: 'https://s6.iimage.su/s/26/gXFGm2lxPtthQRd6mrbESJy1ymjYjeMKQqYzE8gfe.jpg', value: 0.01, weight: 60 },
@@ -190,7 +193,6 @@ app.post('/api/case/open', (req, res) => {
     }
 });
 
-// --- 1. ЛОГИКА МИН ---
 app.post('/api/mines/start', (req, res) => {
     const { id, bet, mines } = req.body; 
     db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
@@ -224,7 +226,6 @@ app.post('/api/mines/cashout', (req, res) => {
     });
 });
 
-// --- 2. ЛОГИКА РАКЕТКИ (ИЗМЕНЕНО ДО 1.30 - 1.40) ---
 app.post('/api/crash/start', (req, res) => {
     const { id, bet } = req.body;
     db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
@@ -232,9 +233,9 @@ app.post('/api/crash/start', (req, res) => {
         db.run("UPDATE users SET balance = balance - ? WHERE id = ?", [bet, id]);
         let crashPoint = 1.00;
         const rand = Math.random();
-        if (rand < 0.85) crashPoint = 1.30 + Math.random() * 0.10; // 85% шанс на краш в 1.30-1.40
-        else if (rand < 0.95) crashPoint = 1.4 + Math.random() * 1.5; // 10% шанс до 2.9
-        else crashPoint = 3.0 + Math.random() * 7.0; // 5% шанс на высокий полет
+        if (rand < 0.85) crashPoint = 1.30 + Math.random() * 0.10; 
+        else if (rand < 0.95) crashPoint = 1.4 + Math.random() * 1.5; 
+        else crashPoint = 3.0 + Math.random() * 7.0; 
         const gameId = Date.now().toString();
         db.run("INSERT INTO active_games (id, user_id, game_type, bet, data) VALUES (?, ?, 'crash', ?, ?)", [gameId, id, bet, crashPoint.toString()]);
         res.json({ success: true, gameId, crashPoint: parseFloat(crashPoint.toFixed(2)) });
@@ -253,7 +254,6 @@ app.post('/api/crash/cashout', (req, res) => {
     });
 });
 
-// --- 3. ЛОГИКА АПГРЕЙДЕРА ---
 app.post('/api/upgrade', (req, res) => {
     const { id, itemId, targetMultiplier } = req.body;
     db.get("SELECT * FROM inventory WHERE id = ? AND user_id = ?", [itemId, id], (err, item) => {
@@ -270,46 +270,6 @@ app.post('/api/upgrade', (req, res) => {
     });
 });
 
-// --- 4. ЛОГИКА КОЛЕСА ---
-app.post('/api/wheel/spin', (req, res) => {
-    const { id, bet } = req.body;
-    db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
-        if (!row || row.balance < bet) return res.json({ error: 'Недостаточно средств' });
-        db.run("UPDATE users SET balance = balance - ? WHERE id = ?", [bet, id]);
-        const rand = Math.random() * 100;
-        let winMult = 0;
-        if (rand > 90) winMult = 3;
-        else if (rand > 70) winMult = 2;
-        else if (rand > 40) winMult = 1.5;
-        else if (rand > 10) winMult = 1;
-        else winMult = 0;
-        if (winMult > 0) {
-            const winAmount = bet * winMult;
-            db.run("UPDATE users SET balance = balance + ? WHERE id = ?", [winAmount, id]);
-                 db.run("DELETE FROM active_games WHERE id = ?", [gameId]);
-            res.json({ success: true, win: winAmount });
-        } else { res.json({ success: false, error: 'Ракета уже взорвалась' }); }
-    });
-});
-
-// --- 3. ЛОГИКА АПГРЕЙДЕРА ---
-app.post('/api/upgrade', (req, res) => {
-    const { id, itemId, targetMultiplier } = req.body;
-    db.get("SELECT * FROM inventory WHERE id = ? AND user_id = ?", [itemId, id], (err, item) => {
-        if (!item) return res.json({ error: 'Предмет не найден' });
-        const chance = ((1 / targetMultiplier) * 100) * 0.7;
-        const win = Math.random() * 100 <= chance;
-        db.run("DELETE FROM inventory WHERE id = ?", [itemId]);
-        if (win) {
-            const newValue = item.value * targetMultiplier;
-            db.run("INSERT INTO inventory (user_id, name, img, value) VALUES (?, ?, ?, ?)", [id, item.name + ' (x' + targetMultiplier + ')', item.img, newValue], function() {
-                res.json({ success: true, newItem: { id: this.lastID, name: item.name, img: item.img, value: newValue } });
-            });
-        } else { res.json({ success: false }); }
-    });
-});
-
-// --- 4. ЛОГИКА КОЛЕСА ---
 app.post('/api/wheel/spin', (req, res) => {
     const { id, bet } = req.body;
     db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
@@ -330,7 +290,6 @@ app.post('/api/wheel/spin', (req, res) => {
     });
 });
 
-// --- 5. ЛОГИКА НАПЕРСТКОВ ---
 app.post('/api/cups/play', (req, res) => {
     const { id, bet, choice } = req.body;
     db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
@@ -348,22 +307,59 @@ app.post('/api/cups/play', (req, res) => {
     });
 });
 
-// --- 6. ЛОГИКА КРАНА ---
 app.post('/api/claw/grab', (req, res) => {
     const { id, bet } = req.body;
     db.get("SELECT balance FROM users WHERE id = ?", [id], (err, row) => {
         if (!row || row.balance < bet) return res.json({ error: 'Недостаточно средств' });
         db.run("UPDATE users SET balance = balance - ? WHERE id = ?", [bet, id]);
-        const isWin = Math.random() > 0.85; 
+        const isWin = Math.random() > 0.95; 
         if (isWin) {
-            const winAmount = bet * 2;
+            const winAmount = bet * 5;
             db.run("UPDATE users SET balance = balance + ? WHERE id = ?", [winAmount, id]);
             res.json({ success: true, win: winAmount });
         } else { res.json({ success: false, win: 0 }); }
     });
 });
 
-// --- ПЛАТЕЖКА TON ---
+// --- ЗАЯВКА НА ВЫВОД ---
+app.post('/api/withdraw/request', (req, res) => {
+    const { id, itemId } = req.body;
+    
+    db.get("SELECT * FROM inventory WHERE id = ? AND user_id = ?", [itemId, id], (err, item) => {
+        if (!item) return res.json({ error: 'Предмет не найден' });
+        
+        const text = `🔔 <b>Заявка на вывод</b>\n\n👤 Юзер: <a href="tg://user?id=${id}">Профиль</a> (${id})\n🎁 Подарок: ${item.name}\n💰 Стоимость: ${item.value} TON`;
+        
+        bot.sendMessage(ADMIN_ID, text, {
+            parse_mode: 'HTML',
+            reply_markup: {
+                inline_keyboard: [
+                    [{ text: "✅ ПРИНЯТЬ", callback_data: `accept_${item.id}` }, { text: "❌ ОТКЛОНИТЬ", callback_data: `decline_${item.id}` }]
+                ]
+            }
+        });
+        
+        res.json({ success: true });
+    });
+});
+
+// Обработка кнопок админом
+bot.on('callback_query', (query) => {
+    if (query.from.id !== ADMIN_ID) return;
+    const data = query.data;
+    
+    if (data.startsWith('accept_')) {
+        const itemId = data.split('_')[1];
+        db.run("DELETE FROM inventory WHERE id = ?", [itemId]);
+        bot.editMessageText("✅ Вывод одобрен.", { chat_id: query.message.chat.id, message_id: query.message.message_id });
+        bot.answerCallbackQuery(query.id, { text: "Выдано!" });
+    } 
+    else if (data.startsWith('decline_')) {
+        bot.editMessageText("❌ Вывод отклонен.", { chat_id: query.message.chat.id, message_id: query.message.message_id });
+        bot.answerCallbackQuery(query.id, { text: "Отклонено" });
+    }
+});
+
 app.post('/api/deposit/create', (req, res) => {
     const { id, amount } = req.body;
     const comment = `dep_${id}_${Date.now()}`;
