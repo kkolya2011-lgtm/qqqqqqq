@@ -15,7 +15,7 @@ const CHANNELS = ['@noplayhub', '@nosalerchat'];
 const ADMIN_ID = 8452970548; 
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
-const db = new sqlite3.Database('./db_final14.sqlite');
+const db = new sqlite3.Database('./db_final15.sqlite');
 
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, balance REAL DEFAULT 0, ref_id TEXT, ref_earned REAL DEFAULT 0, last_free_spin INTEGER DEFAULT 0)`);
@@ -26,7 +26,6 @@ db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS active_games (id TEXT PRIMARY KEY, user_id TEXT, game_type TEXT, bet REAL, data TEXT)`);
 });
 
-// --- АДМИНКА ---
 let adminState = {}; 
 bot.onText(/\/admin/, (msg) => {
     if (msg.from.id !== ADMIN_ID) return bot.sendMessage(msg.chat.id, "Нет доступа.");
@@ -68,7 +67,6 @@ bot.on('message', (msg) => {
     }
 });
 
-// --- СТАРТ С КАРТИНКОЙ ---
 bot.onText(/\/start(?! pay_)(?: (.+))?/, (msg, match) => {
     const userId = String(msg.from.id);
     const ref = match[1];
@@ -83,11 +81,12 @@ bot.onText(/\/start(?! pay_)(?: (.+))?/, (msg, match) => {
     });
 });
 
-// --- ПОПОЛНЕНИЕ ЧЕРЕЗ БОТА ---
+// --- ПОПОЛНЕНИЕ (Универсальная ссылка на кошелек) ---
 bot.onText(/\/start pay_(.+)/, (msg, match) => {
     const chatId = msg.chat.id;
     const amount = parseFloat(match[1]);
     
+    // Эта ссылка открывает ЛЮБОЙ кошелек, установленный у пользователя
     const tonLink = `https://app.tonkeeper.com/transfer/${WALLET}?amount=${amount * 1000000000}&text=dep_${chatId}`;
     
     bot.sendMessage(chatId, `💸 Перейди по ссылке, чтобы отправить **${amount} TON** на наш кошелек.\n\nПосле оплаты деньги зачислятся автоматически (в течение минуты).`, {
@@ -321,33 +320,22 @@ app.post('/api/claw/grab', (req, res) => {
     });
 });
 
-// --- ЗАЯВКА НА ВЫВОД ---
 app.post('/api/withdraw/request', (req, res) => {
     const { id, itemId } = req.body;
-    
     db.get("SELECT * FROM inventory WHERE id = ? AND user_id = ?", [itemId, id], (err, item) => {
         if (!item) return res.json({ error: 'Предмет не найден' });
-        
         const text = `🔔 <b>Заявка на вывод</b>\n\n👤 Юзер: <a href="tg://user?id=${id}">Профиль</a> (${id})\n🎁 Подарок: ${item.name}\n💰 Стоимость: ${item.value} TON`;
-        
         bot.sendMessage(ADMIN_ID, text, {
             parse_mode: 'HTML',
-            reply_markup: {
-                inline_keyboard: [
-                    [{ text: "✅ ПРИНЯТЬ", callback_data: `accept_${item.id}` }, { text: "❌ ОТКЛОНИТЬ", callback_data: `decline_${item.id}` }]
-                ]
-            }
+            reply_markup: { inline_keyboard: [[{ text: "✅ ПРИНЯТЬ", callback_data: `accept_${item.id}` }, { text: "❌ ОТКЛОНИТЬ", callback_data: `decline_${item.id}` }]] }
         });
-        
         res.json({ success: true });
     });
 });
 
-// Обработка кнопок админом
 bot.on('callback_query', (query) => {
     if (query.from.id !== ADMIN_ID) return;
     const data = query.data;
-    
     if (data.startsWith('accept_')) {
         const itemId = data.split('_')[1];
         db.run("DELETE FROM inventory WHERE id = ?", [itemId]);
