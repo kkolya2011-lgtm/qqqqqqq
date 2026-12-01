@@ -75,7 +75,8 @@
         .claw-arm { position: absolute; top: 10px; left: 50%; width: 4px; height: 50px; background: #888; transform: translateX(-50%); transition: height 1s ease-in-out; }
         .claw-grip { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); font-size: 20px; }
         .claw-prizes { position: absolute; bottom: 0; width: 100%; display: flex; justify-content: space-around; padding: 10px; font-size: 30px; background: linear-gradient(to top, #1e3a8a, transparent); }
-    #invModal { z-index: 200 !important; } </style>
+        #invModal { z-index: 200 !important; }
+    </style>
 </head>
 <body>
     <div id="sub-block">
@@ -101,8 +102,20 @@
             <a href="https://t.me/noplayhub" target="_blank" class="banner"><div class="banner-icon"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></div><div class="banner-text"><h4>Наш канал</h4><p>Розыгрыши и новости</p></div><div class="banner-btn">ПЕРЕЙТИ</div></a>
             <a href="https://t.me/nosalerchat" target="_blank" class="banner"><div class="banner-icon" style="background:#10b981;"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div><div class="banner-text"><h4>Наш чат</h4><p>Общение</p></div><div class="banner-btn">ПЕРЕЙТИ</div></a>
         </div>
+        <div class="games-grid">
+            <div class="game-card" onclick="openCase('free', 0)"><img src="https://i.ibb.co/CK8ZGBbs/399-20261127011759.png"><h3>Фри Кейс</h3></div>
+            <div class="game-card" onclick="openCase('case1', 1)"><img src="https://i.ibb.co/RGCPyCx2/400-20261127011851.png"><h3>Кейс 1 TON</h3></div>
+            <div class="game-card" onclick="openCase('case10', 10)"><img src="https://i.ibb.co/Y7NPRTvg/401-20261127011527.png"><h3>Кейс 10 TON</h3></div>
+            <div class="game-card" onclick="openMines()"><img src="https://i.ibb.co/chkBP301/image.png"><h3>Мины</h3></div>
+            <div class="game-card" onclick="openCrash()"><img src="https://i.ibb.co/d4CCjjxm/image.png"><h3>Ракетка</h3></div>
+            <div class="game-card" onclick="openUpgrade()"><img src="https://i.ibb.co/qMy39d5G/image.png"><h3>Апгрейдер</h3></div>
+            <div class="game-card" onclick="openClaw()"><img src="https://i.ibb.co/HLwPtyTV/Telegram.png"><h3>Кран</h3></div>
+            <div class="game-card" onclick="openCups()"><img src="https://i.ibb.co/qMNRD4rT/image.png"><h3>Наперстки</h3></div>
+            <div class="game-card" onclick="openWheel()"><img src="https://i.ibb.co/bjqvWQPS/image.png"><h3>Рулетка</h3></div>
+        </div>
+    </div>
 
-        <div class="tab-content" id="tab-profile">
+    <div class="tab-content" id="tab-profile">
         <div class="profile-box" style="width:100%; max-width:400px; background:var(--card); padding:20px; border-radius:16px; margin-bottom:15px;">
             <h3>Реферальная система</h3>
             <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Заработано с рефов:</span> <span id="ref-earned">0.00 TON</span></div>
@@ -127,7 +140,7 @@
         <button class="btn-close" onclick="closeCase()">ЗАКРЫТЬ</button>
     </div></div>
 
-    <div class="modal" id="invModal"><div class="modal-box"><h2>Инвентарь</h2><div id="inv-list" style="color:#888; margin-bottom:20px;">Загрузка...</div><button class="btn-close" onclick="closeModal('invModal')">ЗАКРЫТЬ</button></div></div>
+       <div class="modal" id="invModal"><div class="modal-box"><h2>Инвентарь</h2><div id="inv-list" style="color:#888; margin-bottom:20px;">Загрузка...</div><button class="btn-close" onclick="closeModal('invModal')">ЗАКРЫТЬ</button></div></div>
 
     <div class="modal" id="upgradeModal"><div class="modal-box">
         <h2>АПГРЕЙДЕР</h2>
@@ -267,7 +280,7 @@
             }, 3000);
         }
 
-        async function activatePromo() {
+              async function activatePromo() {
             const code = document.getElementById('promo-code').value.trim();
             if (!code) return;
             const res = await api('/api/promo/activate', { id: userId, code });
@@ -366,7 +379,8 @@
             document.getElementById('crashPlay').style.display = 'none';
             setTimeout(closeCrash, 1500);
         }
-                let mGameId = null, mBet = 0, mOpened = 0, mMult = 1.0, mMines = 3;
+
+        let mGameId = null, mBet = 0, mOpened = 0, mMult = 1.0, mMines = 3;
         function openMines() { document.getElementById('minesModal').classList.add('active'); resetMines(); }
         function closeMines() { closeModal('minesModal'); checkSubscription(); }
         function resetMines() { document.getElementById('minesControls').style.display = 'block'; document.getElementById('minesPlay').style.display = 'none'; document.getElementById('minesGrid').innerHTML = ''; mOpened = 0; mMult = 1.0; }
@@ -401,7 +415,7 @@
             if (res.success) { tg.showAlert(`Забрано ${win.toFixed(2)} TON`); updateBal(balance + win); closeMines(); }
         }
 
-        let wDeg = 0;
+         let wDeg = 0;
         function openWheel() { document.getElementById('wheelModal').classList.add('active'); }
         async function spinWheel() {
             const bet = parseFloat(document.getElementById('wheelBet').value);
@@ -489,3 +503,4 @@
     </script>
 </body>
 </html>
+        
