@@ -181,6 +181,25 @@ app.post('/api/case/open', (req, res) => {
             }
         });
     } else {
+        db.get("SELECT last_free_spin FROM users WHERE id = ?", [id], (err, row) => {
+            const now = Date.now();
+            if (row && now - row.last_free_spin < 24 * 60 * 60 * 1000) {
+                return res.json({ error: 'Фри кейс доступен раз в 24 часа!' });
+            }
+            db.run("UPDATE users SET last_free_spin = ? WHERE id = ?", [now, id]);
+            const gift = pickGift(caseType);
+            if (gift.name.includes('TON')) {
+                db.run("UPDATE users SET balance = balance + ? WHERE id = ?", [gift.value, id]);
+                res.json({ success: true, gift, addedToBal: true });
+            } else {
+                db.run("INSERT INTO inventory (user_id, name, img, value) VALUES (?, ?, ?, ?)", [id, gift.name, gift.img, gift.value]);
+                res.json({ success: true, gift, addedToBal: false });
+            }
+        });
+    }
+});
+                db.run("INSERT INTO inventory (user_id, name, img, value) VALUES (?, ?, ?, ?)", [id, gift.name, gift.img, gift.value]);
+                res.json({ success: true, gift, a
         const gift = pickGift(caseType);
         if (gift.name.includes('TON')) {
             db.run("UPDATE users SET balance = balance + ? WHERE id = ?", [gift.value, id]);
