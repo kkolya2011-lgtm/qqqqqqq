@@ -344,17 +344,21 @@ const Games = {
             crashed = true;
             emojiEl.classList.add('explode');
             multEl.textContent = '💥 x' + crashAt.toFixed(2);
-            try {
-              const res = await API.action('rocket', 'crash', { round_id: 0 });
-              App.updateBalance(res.balance);
-              Win.show('💥', 'Ракета взорвалась', res.profit, false);
-            } catch (e) { /* ignore */ }
-            resetRocket();
+            handleCrash();
             return;
           }
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
+
+        const handleCrash = async () => {
+          try {
+            const res = await API.action('rocket', 'crash', { round_id: 0 });
+            App.updateBalance(res.balance);
+            Win.show('💥', 'Ракета взорвалась', res.profit, false);
+          } catch (e) { /* server already knows the outcome */ }
+          resetRocket();
+        };
 
         const resetRocket = () => {
           btn.textContent = 'Запустить ракету';
