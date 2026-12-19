@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<title>🎰 NoSaler — Казино (превью)</title>
+<link rel="stylesheet" href="/webapp/css/style.css">
+</head>
+<body>
+
+<!-- Local preview harness: fakes the Telegram WebApp object so the real
+     application can be opened in a normal browser during development.
+     Replace auth_date=1797713140&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=d7a18dc2fd1b14232e10268e056c7fb3a09a39c771bdecb6407e6c7ee701e968 with the output of:
+         python -m tests.make_init_data <telegram_id> <username>
+-->
+
+<!-- animated backdrop (pure CSS, see style.css) -->
+<div id="bg-video" aria-hidden="true"></div>
+<div class="overlay"></div>
+
+<div id="loader" class="loader">
+  <div class="loader-spinner"></div>
+  <p>Загрузка казино…</p>
+</div>
+
+<div id="app" class="app hidden">
+
+  <header class="header">
+    <div class="header-left">
+      <div>
+        <div class="logo">NO<span>SALER</span></div>
+        <div class="brand-sub" id="userTag">@user</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn-inv" id="invBtn">ИНВЕНТАРЬ</button>
+      <div class="balance-box" id="balanceBox">
+        <span id="balance">0</span> <span style="opacity:.7">TON</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="games">🎮 Игры</button>
+    <button class="tab" data-tab="cases">🎁 Кейсы</button>
+    <button class="tab" data-tab="profile">👤 Профиль</button>
+    <button class="tab admin-tab hidden" data-tab="admin">🛠 Админ</button>
+  </nav>
+
+  <section id="tab-games" class="tab-panel active">
+    <div class="promo-banners">
+      <a href="#" id="channelBanner" target="_blank" rel="noopener">
+        <div class="banner-icon">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </div>
+        <div class="banner-text"><h4>Наш канал</h4><p>Розыгрыши и новости</p></div>
+        <div class="banner-btn">ПЕРЕЙТИ</div>
+      </a>
+      <a href="#" id="chatBanner" target="_blank" rel="noopener">
+        <div class="banner-icon" style="background:#10b981">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="banner-text"><h4>Наш чат</h4><p>Общение</p></div>
+        <div class="banner-btn">ПЕРЕЙТИ</div>
+      </a>
+    </div>
+
+    <div class="games-grid" id="gamesGrid"></div>
+
+    <div class="game-stage" id="gameStage">
+      <div class="stage-empty">Выбери игру 👆</div>
+    </div>
+  </section>
+
+  <section id="tab-cases" class="tab-panel">
+    <div class="section-head">
+      <h2>Кейсы</h2>
+      <span class="badge" id="freeCaseBadge">🎁 Бесплатно</span>
+    </div>
+    <div class="cases-grid" id="casesGrid"></div>
+  </section>
+
+  <section id="tab-profile" class="tab-panel">
+    <div class="section-head"><h2>Профиль</h2></div>
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">👥 Реферальная ссылка</h3>
+      <div class="profile-row">
+        <span id="refLink">Загрузка...</span>
+        <span class="profile-copy" id="copyRef">📋 Копировать</span>
+      </div>
+      <div class="muted" style="margin-top:10px" id="refStats"></div>
+    </div>
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">🎟 Промокод</h3>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="promoCode" placeholder="Введите код...">
+        <button class="btn btn-primary" id="promoBtn">ВВОД</button>
+      </div>
+    </div>
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">📜 История открытий</h3>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="tab-panel">
+    <div class="section-head"><h2>Админ-панель</h2></div>
+    <div class="stat-grid" id="adminStats"></div>
+    <div class="admin-sub">
+      <h3>🔍 Поиск пользователей</h3>
+      <div class="search-row">
+        <input type="text" id="adminSearch" placeholder="Telegram ID, @username или имя">
+        <button class="btn btn-primary" id="adminSearchBtn">Найти</button>
+      </div>
+      <div id="adminSearchResults" class="user-list"></div>
+    </div>
+    <div class="admin-sub">
+      <h3>🎁 Кейсы</h3>
+      <div id="adminCases" class="admin-cases"></div>
+      <button class="btn btn-secondary" id="adminAddCase">+ Добавить кейс</button>
+    </div>
+    <div class="admin-sub">
+      <h3>🗑 Говнодроп (пул бесплатного кейса)</h3>
+      <div id="adminDrops" class="drops-list"></div>
+      <button class="btn btn-secondary" id="adminAddDrop">+ Добавить дроп</button>
+    </div>
+    <div class="admin-sub">
+      <h3>⚙️ Настройки</h3>
+      <div id="adminSettings" class="settings-list"></div>
+    </div>
+  </section>
+
+  <div class="modal" id="caseModal">
+    <div class="modal-box">
+      <button class="modal-close" data-close="caseModal">✕</button>
+      <h2 id="modalCaseName">Кейс</h2>
+      <p id="modalCaseDesc" class="muted"></p>
+      <div class="case-track" id="caseTrack"><div class="case-marker"></div></div>
+      <div class="roll-preview" id="modalRollPreview"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary btn-lg" id="modalOpenBtn">Открыть</button>
+      </div>
+      <div class="modal-hint muted" id="modalCaseHint"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="invModal">
+    <div class="modal-box">
+      <button class="modal-close" data-close="invModal">✕</button>
+      <h2>Инвентарь</h2>
+      <div id="invList" class="inv-list">Загрузка...</div>
+      <button class="btn-close btn" data-close="invModal">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+
+  <div class="modal" id="editModal">
+    <div class="modal-box">
+      <button class="modal-close" data-close="editModal">✕</button>
+      <h2 id="editTitle">Редактировать</h2>
+      <div id="editForm" class="form-grid"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="editSaveBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="winOverlay" class="win-overlay">
+    <div class="win-card">
+      <div class="win-emoji" id="winEmoji">🎉</div>
+      <div class="win-title" id="winTitle">Поздравляем!</div>
+      <div class="win-value" id="winValue">+0 TON</div>
+      <button class="btn btn-primary btn-lg" id="winClose">Забрать</button>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <button class="nav-btn active" data-tab="games"><span>🎮</span>ИГРЫ</button>
+    <button class="nav-btn" data-tab="cases"><span>🎁</span>КЕЙСЫ</button>
+    <button class="nav-btn" data-tab="profile"><span>👤</span>ПРОФИЛЬ</button>
+    <button class="nav-btn admin-tab hidden" data-tab="admin"><span>🛠</span>АДМИН</button>
+  </nav>
+
+</div>
+
+<script>
+// Fake Telegram WebApp object for local preview.
+const INIT_DATA = "auth_date=1797713140&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=d7a18dc2fd1b14232e10268e056c7fb3a09a39c771bdecb6407e6c7ee701e968";
+window.Telegram = {
+  WebApp: {
+    initData: INIT_DATA,
+    ready() {}, expand() {}, close() {},
+    enableClosingConfirmation() {},
+    setHeaderColor() {}, setBackgroundColor() {},
+    HapticFeedback: { notificationOccurred() {}, impactOccurred() {}, selectionChanged() {} },
+  },
+};
+</script>
+<script src="/webapp/js/api.js"></script>
+<script src="/webapp/js/cases.js"></script>
+<script src="/webapp/js/games.js"></script>
+<script src="/webapp/js/profile.js"></script>
+<script src="/webapp/js/admin.js"></script>
+<script src="/webapp/js/app.js"></script>
+<script>setTimeout(function(){document.querySelector('[data-tab="games"]').click();document.querySelector('.game-card[data-game="shells"]').click();},1800)</script></body>
+</html>

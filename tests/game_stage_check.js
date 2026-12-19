@@ -1,5 +1,6 @@
-// Renders each game stage inside the real server (so relative asset paths
-// work) by writing a driver page into webapp/ and loading it over HTTP.
+// Verifies every game stage renders on a deployed server.
+// Writes a driver page into webapp/ (served by the app itself) and loads it
+// over HTTP, so relative asset paths resolve the same way as in production.
 //
 // Run: node tests/game_stage_check.js [base-url]
 const { execFileSync } = require('child_process');
@@ -35,6 +36,7 @@ for (const [game, marker] of GAMES) {
   html = html.replace('</body>', script + '</body>');
   fs.writeFileSync(PAGE, html, 'utf8');
 
+  // Serve the driver page from the same origin as the app so assets resolve.
   const out = execFileSync(EDGE, [
     '--headless=new', '--disable-gpu', '--no-sandbox',
     '--virtual-time-budget=10000', '--dump-dom', `${BASE}/webapp/_stage_check.html`,
