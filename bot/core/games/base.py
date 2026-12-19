@@ -32,7 +32,7 @@ class GameState:
             return GameState()
 
 
-def validate_bet(balance: int, bet: int) -> str | None:
+def validate_bet(balance: float, bet: float) -> str | None:
     """Return an error message, or None when the bet is acceptable."""
     if bet < settings.MIN_BET:
         return f"Минимальная ставка: {settings.MIN_BET}"
@@ -69,7 +69,7 @@ async def save_round(
     session: AsyncSession,
     user: User,
     game: str,
-    bet: int,
+    bet: float,
     state: GameState,
     status: str = "active",
     profit: int = 0,
@@ -99,7 +99,7 @@ async def save_round(
 async def settle(
     session: AsyncSession,
     user: User,
-    bet: int,
+    bet: float,
     multiplier: float,
     game: str,
     note: str | None = None,

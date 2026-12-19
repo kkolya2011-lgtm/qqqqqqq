@@ -28,7 +28,7 @@ def win_chance(target: float) -> float:
 
 
 async def start(
-    session: AsyncSession, user: User, bet: int, target: float
+    session: AsyncSession, user: User, bet: float, target: float
 ) -> dict:
     target = max(MIN_TARGET, min(MAX_TARGET, float(target)))
     await economy.debit(session, user, bet, TxType.BET, note=f"game upgrader x{target}")

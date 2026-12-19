@@ -33,7 +33,7 @@ def multiplier_for(distance: float) -> float:
     return house_multiplier(raw)
 
 
-async def start(session: AsyncSession, user: User, bet: int) -> dict:
+async def start(session: AsyncSession, user: User, bet: float) -> dict:
     await economy.debit(session, user, bet, TxType.BET, note="game crane")
     # The prize position is decided on the server and never sent to the client,
     # so the player cannot aim at it.
@@ -62,7 +62,7 @@ async def stop(
         raise ValueError("no active crane round")
 
     state = GameState.from_json(row.state)
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
     prize_x = float(state.data.get("prize_x", 0.0))
     claw_x = max(0.0, min(1.0, float(claw_x)))
 

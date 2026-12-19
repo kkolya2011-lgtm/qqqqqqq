@@ -46,7 +46,7 @@ def resolve_bet(kind: str, value: int | None, drawn: int) -> bool:
 
 
 async def spin(
-    session: AsyncSession, user: User, bet: int, kind: str, value: int | None = None
+    session: AsyncSession, user: User, bet: float, kind: str, value: int | None = None
 ) -> dict:
     """Spin the wheel and settle the bet immediately."""
     kind = kind if kind in PAYOUTS else "red"

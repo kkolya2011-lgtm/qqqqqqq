@@ -333,7 +333,7 @@ async def list_games(tg: dict = Depends(current_user)) -> dict:
 
 class BetBody(BaseModel):
     game: str
-    bet: int = Field(ge=0)
+    bet: float = Field(ge=0)
     choice: int | None = None
     target: float | None = None
     mines: int | None = None

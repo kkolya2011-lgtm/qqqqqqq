@@ -57,17 +57,24 @@ async def get_case(session: AsyncSession, slug: str) -> Case | None:
 
 
 def _pick_weighted(items: list[dict]) -> dict:
-    """Weighted random pick using explicit chance percentages."""
-    total = sum(i["chance"] for i in items)
-    if total <= 0:
+    """Weighted random pick using explicit chance percentages.
+
+    Items with a 0 % chance are shown in the case but never drawn — they are
+    the "disabled" tier the admin can switch on later.
+    """
+    drawable = [i for i in items if float(i.get("chance") or 0) > 0]
+    if not drawable:
         return items[0]
+    total = sum(float(i["chance"]) for i in drawable)
+    if total <= 0:
+        return drawable[0]
     roll = secrets.randbelow(10_000) / 100.0
     acc = 0.0
-    for item in items:
-        acc += item["chance"] / total * 100.0
+    for item in drawable:
+        acc += float(item["chance"]) / total * 100.0
         if roll <= acc:
             return item
-    return items[-1]
+    return drawable[-1]
 
 
 async def _pool_drops(session: AsyncSession) -> list[dict]:
@@ -98,7 +105,7 @@ async def open_case(
     if case.is_free and not force_free:
         await _check_free_cooldown(session, user)
 
-    price = 0 if case.is_free else case.price
+    price = 0.0 if case.is_free else float(case.price)
     if price > 0:
         await economy.debit(
             session, user, price, TxType.BET, note=f"case {case.slug}"
@@ -107,7 +114,9 @@ async def open_case(
     if case.is_free:
         pool = await _pool_drops(session)
         if not pool:
-            pool = [{"name": "Говнодроп", "emoji": "🗑", "value": 25, "chance": 10.0}]
+            pool = [
+                {"name": "0.10 TON", "emoji": "🪙", "value": 0.10, "chance": 10.0}
+            ]
         picked = _pick_weighted(pool)
         item_id = None
     else:
@@ -127,7 +136,7 @@ async def open_case(
         picked = _pick_weighted(items)
         item_id = picked.get("id")
 
-    value = int(picked["value"])
+    value = round(float(picked["value"]), 6)
     seed = secrets.token_hex(8)
 
     if value > 0:
@@ -135,7 +144,7 @@ async def open_case(
             session, user, value, TxType.WIN, note=f"case {case.slug}: {picked['name']}"
         )
     user.cases_opened = (user.cases_opened or 0) + 1
-    user.total_won = (user.total_won or 0) + value
+    user.total_won = round((user.total_won or 0) + value, 6)
 
     session.add(
         CaseOpen(
@@ -154,12 +163,14 @@ async def open_case(
         await _grant_free_cooldown(session, user)
 
     await session.flush()
+    # "rare" means a big multiplier against the price that was paid
+    reference = price if price > 0 else max(value, 0.01)
     return OpenResult(
         item_name=picked["name"],
         item_emoji=picked["emoji"],
         item_image=picked.get("image"),
         value=value,
-        is_rare=value >= 1000,
+        is_rare=value >= reference * 3,
         seed=seed,
         case_name=case.name,
         was_free=case.is_free,

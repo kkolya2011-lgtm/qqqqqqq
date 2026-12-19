@@ -57,7 +57,7 @@ def multiplier_for(opened: int, mines: int = MINES_COUNT) -> float:
     return house_multiplier(fair)
 
 
-async def start(session: AsyncSession, user: User, bet: int, mines: int = MINES_COUNT) -> dict:
+async def start(session: AsyncSession, user: User, bet: float, mines: int = MINES_COUNT) -> dict:
     mines = max(1, min(int(mines), 10))
     await economy.debit(session, user, bet, TxType.BET, note=f"game mines ({mines})")
     field = make_field(mines)
@@ -92,7 +92,7 @@ async def open_tile(
         raise ValueError("no active mines round")
 
     state = GameState.from_json(row.state)
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
     mines = int(state.data.get("mines", MINES_COUNT))
     field = list(state.data.get("field", []))
     opened = list(state.data.get("opened", []))
@@ -161,7 +161,7 @@ async def cashout(
         raise ValueError("no active mines round")
 
     state = GameState.from_json(row.state)
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
     mines = int(state.data.get("mines", MINES_COUNT))
     opened = list(state.data.get("opened", []))
     if not opened:

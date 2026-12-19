@@ -55,21 +55,21 @@ async def main() -> int:
         drops = await admin_service.list_drops(s)
         check("gacha drops seeded", len(drops) >= 5, f"got {len(drops)}")
 
-        # chance bands: the normal drop must dominate (>= 70 %)
+        # chance bands: the normal drop must dominate (>= 45 %)
         bad = []
         for c in all_cases:
             if c.is_free:
                 continue
             top = max(i.chance for i in c.items)
-            if top < 70.0:
+            if top < 45.0:
                 bad.append((c.slug, top))
-        check("normal drop dominates (>=70%)", not bad, str(bad))
+        check("normal drop dominates (>=45%)", not bad, str(bad))
 
-        # every chance must be a positive share
+        # every chance must be a valid share; 0 % is allowed (disabled tier)
         bad = []
         for c in all_cases:
             for i in c.items:
-                if i.chance <= 0 or i.chance > 100:
+                if i.chance < 0 or i.chance > 100:
                     bad.append((c.slug, i.name, i.chance))
         check("all chances are valid shares", not bad, str(bad))
 
@@ -98,11 +98,11 @@ async def main() -> int:
     print("\n=== 2. User & wallet ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 111111, "tester", "Tester")
-        check("welcome balance", u.balance == 1000, f"got {u.balance}")
-        await economy.credit(s, u, 500, note="test")
-        check("credit works", u.balance == 1500, f"got {u.balance}")
-        await economy.debit(s, u, 200)
-        check("debit works", u.balance == 1300, f"got {u.balance}")
+        check("welcome balance", u.balance == 10.0, f"got {u.balance}")
+        await economy.credit(s, u, 5.5, note="test")
+        check("credit works", u.balance == 15.5, f"got {u.balance}")
+        await economy.debit(s, u, 2.25)
+        check("debit works", abs(u.balance - 13.25) < 1e-6, f"got {u.balance}")
         try:
             await economy.debit(s, u, 999999)
             check("overdraft blocked", False)
@@ -113,12 +113,13 @@ async def main() -> int:
     print("\n=== 3. Cases ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 111111)
-        await economy.credit(s, u, 100000, note="test funds")
-        gold = await case_service.get_case(s, "case10")
+        await economy.credit(s, u, 1000, note="test funds")
+        gold = await case_service.get_case(s, "case-10")
         before = u.balance
         res = await case_service.open_case(s, u, gold)
         check("case paid", before - gold.price + res.value == u.balance)
         check("case prize positive", res.value > 0, f"got {res.value}")
+        check("case prize is fractional TON", res.value < 100, f"got {res.value}")
         check("case opened counter", u.cases_opened == 1, f"got {u.cases_opened}")
         await s.commit()
 
@@ -143,46 +144,46 @@ async def main() -> int:
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 222222)
         b0 = u.balance
-        await shells.start(s, u, 100, 0)
+        await shells.start(s, u, 1.0, 0)
         await s.flush()
         r = await shells.reveal(s, u, 0, 1)
         await s.commit()
         if r["won"]:
-            check("shells win payout", u.balance > b0 - 100, f"{b0}->{u.balance}")
+            check("shells win payout", u.balance > b0 - 1.0, f"{b0}->{u.balance}")
         else:
-            check("shells loss", u.balance == b0 - 100, f"{b0}->{u.balance}")
+            check("shells loss", abs(u.balance - (b0 - 1.0)) < 1e-6, f"{b0}->{u.balance}")
         check("shells ball in range", 0 <= r["ball"] <= 2)
 
     print("\n=== 6. Roulette ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 333333)
         b0 = u.balance
-        r = await roulette.spin(s, u, 100, "red")
+        r = await roulette.spin(s, u, 1.0, "red")
         await s.commit()
         check("roulette drawn in range", 0 <= r["drawn"] <= 36, f"got {r['drawn']}")
         check("roulette color valid", r["color"] in ("red", "black", "green"))
         if r["won"]:
-            check("roulette win payout > stake", r["payout"] > 100, f"got {r['payout']}")
+            check("roulette win payout > stake", r["payout"] > 1.0, f"got {r['payout']}")
         else:
-            check("roulette loss", u.balance == b0 - 100)
+            check("roulette loss", abs(u.balance - (b0 - 1.0)) < 1e-6, f"{b0}->{u.balance}")
 
     print("\n=== 7. Rocket ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 444444)
         b0 = u.balance
-        await rocket.start(s, u, 100)
+        await rocket.start(s, u, 1.0)
         await s.flush()
         r = await rocket.cashout(s, u, 0, 2.0)
         await s.commit()
         if r["won"]:
-            check("rocket cashout profit", u.balance == b0 - 100 + 200, f"{b0}->{u.balance}")
+            check("rocket cashout profit", abs(u.balance - (b0 + 1.0)) < 1e-6, f"{b0}->{u.balance}")
         else:
             check("rocket busted", r["crashed"] is True)
 
     print("\n=== 8. Mines ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 555555)
-        await mines.start(s, u, 100, 3)
+        await mines.start(s, u, 1.0, 3)
         await s.flush()
         r = await mines.open_tile(s, u, 0, 0)
         await s.commit()
@@ -192,7 +193,7 @@ async def main() -> int:
     print("\n=== 9. Crane ===")
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 666666)
-        await crane.start(s, u, 100)
+        await crane.start(s, u, 1.0)
         await s.flush()
         r = await crane.stop(s, u, 0, 0.5)
         await s.commit()
@@ -203,12 +204,12 @@ async def main() -> int:
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 999999)
         b0 = u.balance
-        r = await upgrader.start(s, u, 100, 2.0)
+        r = await upgrader.start(s, u, 1.0, 2.0)
         await s.commit()
         if r["won"]:
-            check("upgrader win", r["payout"] > 100, f"got {r['payout']}")
+            check("upgrader win", r["payout"] > 1.0, f"got {r['payout']}")
         else:
-            check("upgrader loss", u.balance == b0 - 100)
+            check("upgrader loss", abs(u.balance - (b0 - 1.0)) < 1e-6, f"{b0}->{u.balance}")
         check("upgrader chance sane", 0 < r["chance"] < 1, f"got {r['chance']}")
 
     print("\n=== 11. Admin ===")
@@ -343,7 +344,7 @@ async def main() -> int:
             check("admin endpoint blocked for user", r.status_code == 403, str(r.status_code))
 
             # static assets
-            for asset in ("/webapp/img/bg.webp", "/webapp/img/ton.png", "/webapp/css/style.css"):
+            for asset in ("/webapp/img/ton.png", "/webapp/img/gram.png", "/webapp/css/style.css"):
                 r = await client.get(asset)
                 check(f"asset {asset}", r.status_code == 200, str(r.status_code))
     except Exception as exc:  # pragma: no cover

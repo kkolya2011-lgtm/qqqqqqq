@@ -79,11 +79,11 @@ const Games = {
     stage.querySelectorAll('[data-bet-min]').forEach(el => el.onclick = () => this.setBet(el.dataset.betMin));
     stage.querySelectorAll('[data-bet-double]').forEach(el => el.onclick = () => {
       const inp = el.closest('.game-stage').querySelector('[data-bet]');
-      inp.value = Math.min(this.maxBet, Number(inp.value || 0) * 2);
+      inp.value = Math.min(this.maxBet, Math.round(Number(inp.value || 0) * 2 * 10000) / 10000);
     });
     stage.querySelectorAll('[data-bet-half]').forEach(el => el.onclick = () => {
       const inp = el.closest('.game-stage').querySelector('[data-bet]');
-      inp.value = Math.max(this.minBet, Math.floor(Number(inp.value || 0) / 2));
+      inp.value = Math.max(this.minBet, Math.round(Number(inp.value || 0) / 2 * 10000) / 10000);
     });
     stage.querySelectorAll('[data-bet-max]').forEach(el => el.onclick = () => {
       const inp = el.closest('.game-stage').querySelector('[data-bet]');
@@ -98,16 +98,21 @@ const Games = {
 
   betValue() {
     const inp = document.querySelector('#gameStage [data-bet]');
-    return Math.max(0, Math.floor(Number(inp ? inp.value : 0) || 0));
+    const v = Number(inp ? inp.value : 0);
+    return Number.isFinite(v) ? Math.max(0, Math.round(v * 10000) / 10000) : 0;
   },
 
   _betBlock() {
+    const min = this.minBet ?? 0.05;
+    const max = this.maxBet ?? 100;
+    const start = Math.max(min, 1);
     return `
       <div class="bet-row">
-        <input type="number" data-bet min="${this.minBet}" max="${this.maxBet}" value="${this.minBet}" inputmode="numeric">
+        <input type="number" data-bet min="${min}" max="${max}" step="0.01" value="${start}" inputmode="decimal">
+        <span class="bet-unit">TON</span>
       </div>
       <div class="quick-bets">
-        <button class="btn btn-secondary" data-bet-min="${this.minBet}">Мин</button>
+        <button class="btn btn-secondary" data-bet-min="${min}">Мин</button>
         <button class="btn btn-secondary" data-bet-half="1">½</button>
         <button class="btn btn-secondary" data-bet-double="1">×2</button>
         <button class="btn btn-secondary" data-bet-max="1">Макс</button>

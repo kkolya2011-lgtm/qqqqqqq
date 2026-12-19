@@ -74,7 +74,12 @@ function toast(message, type = '') {
 
 function fmt(n) {
   const v = Number(n || 0);
-  return v.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
+  // TON amounts: keep up to 4 decimals, drop trailing zeros
+  const s = v.toFixed(4).replace(/\.?0+$/, '');
+  return Number(s).toLocaleString('ru-RU', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4,
+  });
 }
 
 function fmtTime(iso) {

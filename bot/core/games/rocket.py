@@ -27,7 +27,7 @@ def crash_multiplier() -> float:
     return round(min(raw, MAX_MULTIPLIER), 2)
 
 
-async def start(session: AsyncSession, user: User, bet: int) -> dict:
+async def start(session: AsyncSession, user: User, bet: float) -> dict:
     await economy.debit(session, user, bet, TxType.BET, note="game rocket")
     state = GameState({"bet": bet, "crash": crash_multiplier(), "cashed_at": None, "phase": "flying"})
     await save_round(session, user, GAME, bet, state)
@@ -46,7 +46,7 @@ async def cashout(
         raise ValueError("no active rocket round")
 
     state = GameState.from_json(row.state)
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
     crash = float(state.data.get("crash", 2.0))
 
     current = round(float(current_multiplier), 2)
@@ -85,7 +85,7 @@ async def crash(session: AsyncSession, user: User, round_id: int) -> dict:
     if row is None:
         raise ValueError("no active rocket round")
     state = GameState.from_json(row.state)
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
     crash = float(state.data.get("crash", 2.0))
 
     state.data.update({"phase": "crashed"})

@@ -16,7 +16,7 @@ LOSS_MULTIPLIER = 0.0
 
 
 async def start(
-    session: AsyncSession, user: User, bet: int, choice: int = 0
+    session: AsyncSession, user: User, bet: float, choice: int = 0
 ) -> dict:
     """Start a shells round. `choice` is the shell index the player picked."""
     choice = int(choice) % 3
@@ -55,7 +55,7 @@ async def reveal(
     state = GameState.from_json(row.state)
     ball = int(rng_roll) % 3
     choice = int(state.data.get("choice", 0))
-    bet = int(state.data.get("bet", row.bet))
+    bet = float(state.data.get("bet", row.bet))
 
     won = ball == choice
     multiplier = house_multiplier(RAW_WIN_MULTIPLIER) if won else LOSS_MULTIPLIER

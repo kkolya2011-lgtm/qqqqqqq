@@ -31,7 +31,13 @@ const Cases = {
       el.innerHTML = `
         ${c.is_free ? '<span class="tag-free">FREE</span>' : `<span class="tag-price">${fmt(c.price)} TON</span>`}
         ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : ''}
-        <h3>${esc(c.name)}</h3>
+        <div class="case-info">
+          <h3>${esc(c.name)}</h3>
+          ${c.description ? `<p class="case-desc">${esc(c.description)}</p>` : ''}
+          <div class="case-price-line ${c.is_free ? 'free' : ''}">
+            ${c.is_free ? 'БЕСПЛАТНО' : fmt(c.price) + ' TON'}
+          </div>
+        </div>
       `;
       el.onclick = () => this.open(c);
       grid.appendChild(el);
@@ -72,7 +78,12 @@ const Cases = {
     btn.dataset.slug = c.slug;
 
     document.getElementById('modalCaseHint').textContent =
-      'Шансы: ' + (c.items || []).map(i => `${i.name} ${i.chance}%`).join(' · ');
+      'Шансы: ' + (c.items || [])
+        .map(i => `${i.name} ${i.chance > 0 ? i.chance + '%' : 'выключен'}`)
+        .join(' · ');
+
+    const desc = document.getElementById('modalCaseDesc');
+    if (desc) desc.textContent = c.description || '';
 
     openModal('caseModal');
   },
@@ -132,7 +143,11 @@ const Cases = {
 /* ================= Win overlay ================= */
 const Win = {
   show(prize, caseInfo) {
-    const rare = prize.value >= 1000;
+    // "rare" is decided by the server (is_rare) — fall back to a ratio
+    // against the price that was paid when the flag is missing.
+    const price = Number((caseInfo && caseInfo.price) || 0);
+    const ratio = price > 0 ? prize.value / price : prize.value;
+    const rare = prize.is_rare !== undefined ? prize.is_rare : ratio >= 3;
     const el = document.getElementById('winEmoji');
     if (prize.image) {
       el.innerHTML = `<img src="${esc(prize.image)}" alt="${esc(prize.name)}">`;

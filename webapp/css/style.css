@@ -184,12 +184,39 @@ body { min-height: 100vh; padding-bottom: 90px; }
 .game-card img, .case-card img {
   width: 100%; height: 100%; object-fit: cover; display: block;
 }
-.game-card h3, .case-card h3 {
+.game-card h3 {
   position: absolute; bottom: 0; left: 0; right: 0;
   padding: 30px 10px 10px; font-size: 14px; font-weight: 900;
   text-transform: uppercase; text-align: center; color: #fff;
   background: linear-gradient(to top, rgba(0,0,0,.9) 0%, rgba(0,0,0,0) 100%);
 }
+
+/* ---------- case cards (cover + name + description + price) ---------- */
+.cases-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.case-card {
+  position: relative; border-radius: var(--radius); overflow: hidden;
+  cursor: pointer; transition: .12s;
+  border: 1px solid var(--line-2); background: var(--card);
+  display: flex; flex-direction: column;
+}
+.case-card:active { transform: scale(.98); }
+.case-card > img {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+}
+.case-info { padding: 11px 13px 13px; }
+.case-info h3 {
+  margin: 0 0 5px; font-size: 14px; font-weight: 800; color: #fff;
+  text-transform: uppercase; letter-spacing: .3px; position: static;
+  padding: 0; background: none;
+}
+.case-desc {
+  margin: 0 0 9px; font-size: 11px; line-height: 1.45; color: var(--muted);
+}
+#modalCaseDesc {
+  margin: -6px 0 14px; font-size: 13px; line-height: 1.5; color: #b9c2d4;
+}
+.case-price-line { font-size: 13px; font-weight: 800; color: var(--accent-glow); }
+.case-price-line.free { color: var(--green); }
 .tag-free {
   position: absolute; top: 8px; left: 8px; font-size: 9px; font-weight: 900;
   padding: 3px 7px; border-radius: 6px; background: var(--green); color: #04240f; letter-spacing: .5px;
@@ -236,6 +263,11 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 
 .bet-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
 .bet-row input { flex: 1; }
+.bet-unit {
+  display: flex; align-items: center; padding: 0 14px; border-radius: 8px;
+  background: rgba(0,0,0,.5); border: 1px solid #444;
+  font-size: 13px; font-weight: 800; color: var(--accent-glow);
+}
 .quick-bets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .quick-bets .btn { flex: 1 0 auto; min-width: 62px; padding: 8px; font-size: 12px; }
 

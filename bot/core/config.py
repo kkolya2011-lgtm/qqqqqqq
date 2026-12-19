@@ -40,15 +40,15 @@ class Settings(BaseSettings):
     PORT: int = 8080
     WEBAPP_BASE: str = "/webapp"
 
-    # --- Economy ---
-    START_BALANCE_COINS: int = 1000
-    DAILY_BONUS_AMOUNT: int = 500
+    # --- Economy (real TON) ---
+    START_BALANCE_COINS: float = 10.0
+    DAILY_BONUS_AMOUNT: float = 1.0
     FREE_CASE_COOLDOWN_HOURS: int = 24
 
     # --- House edge / RTP ---
     HOUSE_EDGE: float = 0.04        # 4% house edge on games
-    MIN_BET: int = 10
-    MAX_BET: int = 100_000
+    MIN_BET: float = 0.05
+    MAX_BET: float = 100.0
 
     # --- Referral ---
     REFERRAL_REWARD: float = 0.1    # 10% of the referred player's deposit

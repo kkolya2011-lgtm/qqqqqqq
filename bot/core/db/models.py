@@ -48,9 +48,10 @@ class User(Base):
     telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     first_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    balance: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
-    total_won: Mapped[int] = mapped_column(BigInteger, default=0)
-    total_wagered: Mapped[int] = mapped_column(BigInteger, default=0)
+    # Balances are fractional TON, so they are stored with 6 decimals.
+    balance: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    total_won: Mapped[float] = mapped_column(Float, default=0.0)
+    total_wagered: Mapped[float] = mapped_column(Float, default=0.0)
     games_played: Mapped[int] = mapped_column(Integer, default=0)
     cases_opened: Mapped[int] = mapped_column(Integer, default=0)
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -73,8 +74,8 @@ class Transaction(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     type: Mapped[TxType] = mapped_column(Enum(TxType), index=True)
-    amount: Mapped[int] = mapped_column(BigInteger)          # signed
-    balance_after: Mapped[int] = mapped_column(BigInteger)
+    amount: Mapped[float] = mapped_column(Float)              # signed TON
+    balance_after: Mapped[float] = mapped_column(Float)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
@@ -90,7 +91,7 @@ class Case(Base):
     slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(128))
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    price: Mapped[int] = mapped_column(BigInteger, default=0)       # 0 == free
+    price: Mapped[float] = mapped_column(Float, default=0.0)       # 0 == free
     is_free: Mapped[bool] = mapped_column(Boolean, default=False)
     emoji: Mapped[str] = mapped_column(String(16), default="🎁")
     image: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -113,7 +114,7 @@ class CaseItem(Base):
     name: Mapped[str] = mapped_column(String(128))
     emoji: Mapped[str] = mapped_column(String(16), default="💎")
     image: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    value: Mapped[int] = mapped_column(BigInteger, default=0)       # payout in coins
+    value: Mapped[float] = mapped_column(Float, default=0.0)       # payout in TON
     chance: Mapped[float] = mapped_column(Float, default=10.0)     # 7..10 for big cases
     weight: Mapped[int] = mapped_column(Integer, default=100)      # internal weight
     is_rare: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -133,8 +134,8 @@ class CaseOpen(Base):
     item_id: Mapped[int | None] = mapped_column(ForeignKey("case_items.id"), nullable=True)
     prize_name: Mapped[str] = mapped_column(String(128), default="")
     prize_image: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    prize_value: Mapped[int] = mapped_column(BigInteger, default=0)
-    price_paid: Mapped[int] = mapped_column(BigInteger, default=0)
+    prize_value: Mapped[float] = mapped_column(Float, default=0.0)
+    price_paid: Mapped[float] = mapped_column(Float, default=0.0)
     seed: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
@@ -147,10 +148,10 @@ class GameRound(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     game: Mapped[str] = mapped_column(String(32), index=True)
-    bet: Mapped[int] = mapped_column(BigInteger, default=0)
+    bet: Mapped[float] = mapped_column(Float, default=0.0)
     state: Mapped[str] = mapped_column(Text, default="{}")   # json payload
     status: Mapped[str] = mapped_column(String(16), default="active", index=True)
-    profit: Mapped[int] = mapped_column(BigInteger, default=0)
+    profit: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, onupdate=utcnow
@@ -185,7 +186,7 @@ class PromoCode(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    amount: Mapped[int] = mapped_column(BigInteger, default=0)
+    amount: Mapped[float] = mapped_column(Float, default=0.0)
     max_uses: Mapped[int] = mapped_column(Integer, default=0)     # 0 == unlimited
     uses: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -197,7 +198,7 @@ class Withdrawal(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    amount: Mapped[int] = mapped_column(BigInteger)
+    amount: Mapped[float] = mapped_column(Float)
     method: Mapped[str] = mapped_column(String(32), default="TON")
     destination: Mapped[str] = mapped_column(String(128), default="")
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)

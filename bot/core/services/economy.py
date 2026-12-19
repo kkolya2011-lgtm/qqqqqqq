@@ -16,7 +16,12 @@ class NotEnoughBalance(InsufficientFunds):
     pass
 
 
-def validate_bet(balance: int, bet: int) -> str | None:
+def _round(value: float) -> float:
+    """Round TON amounts to 6 decimals so floating point noise never shows."""
+    return round(float(value) + 0.0, 6)
+
+
+def validate_bet(balance: float, bet: float) -> str | None:
     """Return an error message, or None when the bet is acceptable."""
     from bot.core.config import settings as _settings
 
@@ -93,14 +98,14 @@ async def log_tx(
 async def credit(
     session: AsyncSession,
     user: User,
-    amount: int,
+    amount: float,
     tx_type: TxType = TxType.WIN,
     note: str | None = None,
-) -> int:
+) -> float:
     """Add funds. Returns the new balance."""
     if amount <= 0:
         raise ValueError("credit amount must be positive")
-    user.balance += amount
+    user.balance = _round(user.balance + amount)
     await session.flush()
     await log_tx(session, user, tx_type, amount, note)
     return user.balance
@@ -109,17 +114,17 @@ async def credit(
 async def debit(
     session: AsyncSession,
     user: User,
-    amount: int,
+    amount: float,
     tx_type: TxType = TxType.BET,
     note: str | None = None,
     allow_negative: bool = False,
-) -> int:
+) -> float:
     """Remove funds atomically. Raises NotEnoughBalance if the user cannot pay."""
     if amount < 0:
         raise ValueError("debit amount must be >= 0")
     if not allow_negative and user.balance < amount:
         raise NotEnoughBalance(f"need {amount}, have {user.balance}")
-    user.balance -= amount
+    user.balance = _round(user.balance - amount)
     await session.flush()
     await log_tx(session, user, tx_type, -amount, note)
     return user.balance
@@ -128,20 +133,20 @@ async def debit(
 async def apply_profit(
     session: AsyncSession,
     user: User,
-    bet: int,
+    bet: float,
     multiplier: float,
     tx_type: TxType = TxType.WIN,
     note: str | None = None,
-) -> tuple[int, int]:
+) -> tuple[float, float]:
     """Settle a bet that was already debited.
 
     The stake has already been taken from the balance when the round started,
     so here we only add the payout.  ``net`` is the profit relative to the
     stake (payout - bet), which can be negative on a loss.
     """
-    payout = int(round(bet * multiplier))
+    payout = _round(bet * multiplier)
     net = payout - bet
-    user.balance += payout
+    user.balance = _round(user.balance + payout)
     await session.flush()
     await log_tx(session, user, tx_type, net, note)
     return payout, net
