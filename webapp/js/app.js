@@ -1,20 +1,23 @@
 /* ================= App bootstrap ================= */
 const App = {
   user: null,
+  config: null,
 
   async init() {
     try {
+      this.config = await API.config();
       this.user = await API.me();
     } catch (err) {
       document.getElementById('loader').innerHTML =
         `<div style="text-align:center;padding:20px">
            <div style="font-size:44px">🔒</div>
-           <p style="color:#ff8f98">${esc(err.message || 'Ошибка авторизации')}</p>
+           <p style="color:#fca5a5">${esc(err.message || 'Ошибка авторизации')}</p>
            <p class="muted">Открой казино через кнопку в боте</p>
          </div>`;
       return;
     }
 
+    this.applyConfig();
     this.renderUser();
     document.getElementById('loader').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
@@ -24,19 +27,27 @@ const App = {
     await Promise.all([
       Cases.load(),
       Games.load(),
-      History.load(),
+      Profile.load(),
     ]);
 
     if (this.user.is_admin) {
-      document.querySelector('.admin-tab').classList.remove('hidden');
+      document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('hidden'));
       Admin.load();
     }
 
     if (tg) {
-      tg.setHeaderColor('#0b0b11');
-      tg.setBackgroundColor('#0b0b11');
+      tg.setHeaderColor('#050810');
+      tg.setBackgroundColor('#050810');
       tg.enableClosingConfirmation();
     }
+  },
+
+  applyConfig() {
+    if (!this.config) return;
+    const ch = document.getElementById('channelBanner');
+    const cht = document.getElementById('chatBanner');
+    if (ch) ch.href = this.config.channel_url || '#';
+    if (cht) cht.href = this.config.chat_url || '#';
   },
 
   renderUser() {
@@ -53,24 +64,45 @@ const App = {
   },
 
   bindUI() {
-    // tabs
-    document.querySelectorAll('.tab').forEach(tab => {
+    // tabs (top + bottom nav share the same data-tab attribute)
+    document.querySelectorAll('[data-tab]').forEach(tab => {
       tab.onclick = () => {
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
 
-        if (tab.dataset.tab === 'history') History.load();
-        if (tab.dataset.tab === 'admin') Admin.load();
+        const name = tab.dataset.tab;
+        document.getElementById('tab-' + name).classList.add('active');
+        document.querySelectorAll(`[data-tab="${name}"]`).forEach(t => t.classList.add('active'));
+
+        if (name === 'profile') Profile.load();
+        if (name === 'admin') Admin.load();
       };
     });
 
-    // case modal
     document.getElementById('modalOpenBtn').onclick = () => Cases.openSelected();
-
-    // win overlay
     document.getElementById('winClose').onclick = () => closeModal('winOverlay');
+
+    document.getElementById('invBtn').onclick = () => {
+      openModal('invModal');
+      Profile.loadInventory();
+    };
+
+    document.getElementById('promoBtn').onclick = () => Profile.redeemPromo();
+    document.getElementById('promoCode').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') Profile.redeemPromo();
+    });
+
+    document.getElementById('copyRef').onclick = () => {
+      const link = document.getElementById('refLink').dataset.link;
+      if (!link) return;
+      const done = () => toast('Ссылка скопирована', 'ok');
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(link).then(done).catch(() => fallbackCopy(link, done));
+      } else {
+        fallbackCopy(link, done);
+      }
+    };
 
     // admin
     document.getElementById('adminSearchBtn').onclick = () => Admin.search();
@@ -92,5 +124,16 @@ const App = {
     }
   },
 };
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать', 'error'); }
+  document.body.removeChild(ta);
+}
 
 document.addEventListener('DOMContentLoaded', () => App.init());

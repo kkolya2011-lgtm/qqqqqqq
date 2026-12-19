@@ -131,6 +131,7 @@ const Admin = {
           <div class="user-info">
             <div class="user-name">${c.emoji} ${esc(c.name)} ${c.is_free ? '<span class="tag-free" style="position:static">FREE</span>' : ''}</div>
             <div class="user-sub">${esc(c.slug)} · ${fmt(c.price)} TON · ${c.items.length} предметов · ${c.is_active ? 'активен' : 'выключен'}</div>
+            <div class="user-sub">Шансы: ${(c.items || []).map(i => i.chance + '%').join(' / ')}</div>
           </div>
           <div class="user-actions">
             <button class="btn btn-secondary btn-sm" data-case-edit='${esc(JSON.stringify(c))}'>✏️</button>
@@ -148,13 +149,14 @@ const Admin = {
   editCase(c) {
     this.editing = { type: 'case', data: c || null };
     const form = document.getElementById('editForm');
-    const d = c || { slug: '', name: '', description: '', price: 0, emoji: '🎁', is_free: false, is_active: true, items: [] };
+    const d = c || { slug: '', name: '', description: '', price: 0, emoji: '🎁', image: '', is_free: false, is_active: true, items: [] };
     form.innerHTML = `
       <div class="full"><label>Название</label><input id="fName" value="${esc(d.name)}"></div>
       <div class="full"><label>Slug (латиница)</label><input id="fSlug" value="${esc(d.slug)}"></div>
       <div><label>Цена (TON)</label><input id="fPrice" type="number" value="${d.price}"></div>
       <div><label>Эмодзи</label><input id="fEmoji" value="${esc(d.emoji || '🎁')}"></div>
       <div class="full"><label>Описание</label><input id="fDesc" value="${esc(d.description || '')}"></div>
+      <div class="full"><label>URL картинки кейса</label><input id="fImage" value="${esc(d.image || '')}"></div>
       <div class="full" style="display:flex;gap:14px;align-items:center">
         <label style="margin:0"><input type="checkbox" id="fFree" style="width:auto" ${d.is_free ? 'checked' : ''}> Бесплатный кейс</label>
         <label style="margin:0"><input type="checkbox" id="fActive" style="width:auto" ${d.is_active ? 'checked' : ''}> Активен</label>
@@ -167,6 +169,7 @@ const Admin = {
             <input placeholder="Эмодзи" value="${esc(i.emoji || '')}" data-ii="${idx}" data-f="emoji">
             <input placeholder="Цена" type="number" value="${i.value}" data-ii="${idx}" data-f="value">
             <input placeholder="Шанс %" type="number" step="0.1" value="${i.chance}" data-ii="${idx}" data-f="chance">
+            <input placeholder="URL картинки" value="${esc(i.image || '')}" data-ii="${idx}" data-f="image">
             <button class="item-del" data-del="${idx}">✕</button>
           </div>`).join('')}
         <button class="btn btn-secondary btn-sm add-item-btn" id="fAddItem">+ предмет</button>
@@ -193,6 +196,7 @@ const Admin = {
       <input placeholder="Эмодзи" data-ii="${idx}" data-f="emoji">
       <input placeholder="Цена" type="number" data-ii="${idx}" data-f="value">
       <input placeholder="Шанс %" type="number" step="0.1" data-ii="${idx}" data-f="chance">
+      <input placeholder="URL картинки" data-ii="${idx}" data-f="image">
       <button class="item-del" data-del="${idx}">✕</button>`;
     box.insertBefore(row, document.getElementById('fAddItem'));
     row.querySelector('[data-del]').onclick = () => row.remove();
@@ -206,6 +210,7 @@ const Admin = {
       return {
         name: get('name') || 'Приз',
         emoji: get('emoji') || '🎁',
+        image: get('image') || null,
         value: Math.max(0, Math.floor(Number(get('value')) || 0)),
         chance: Math.max(0.01, Number(get('chance')) || 1),
         is_rare: false,
@@ -218,6 +223,7 @@ const Admin = {
       description: document.getElementById('fDesc').value || '',
       price: Math.max(0, Math.floor(Number(document.getElementById('fPrice').value) || 0)),
       emoji: document.getElementById('fEmoji').value || '🎁',
+      image: document.getElementById('fImage').value || null,
       is_free: document.getElementById('fFree').checked,
       is_active: document.getElementById('fActive').checked,
       sort_order: 0,
@@ -273,13 +279,14 @@ const Admin = {
   },
 
   editDrop(d) {
-    const drop = d || { name: '', emoji: '🗑', value: 0, chance: 10, tier: 'common', is_active: true };
+    const drop = d || { name: '', emoji: '🗑', image: '', value: 0, chance: 10, tier: 'common', is_active: true };
     const form = document.getElementById('editForm');
     form.innerHTML = `
       <div class="full"><label>Название</label><input id="dName" value="${esc(drop.name)}"></div>
       <div><label>Эмодзи</label><input id="dEmoji" value="${esc(drop.emoji)}"></div>
       <div><label>Цена (TON)</label><input id="dValue" type="number" value="${drop.value}"></div>
       <div><label>Шанс (%)</label><input id="dChance" type="number" step="0.1" value="${drop.chance}"></div>
+      <div class="full"><label>URL картинки</label><input id="dImage" value="${esc(drop.image || '')}"></div>
       <div><label>Тир</label>
         <select id="dTier">
           <option value="trash" ${drop.tier==='trash'?'selected':''}>trash</option>
@@ -301,6 +308,7 @@ const Admin = {
     const payload = {
       name: document.getElementById('dName').value || 'Дроп',
       emoji: document.getElementById('dEmoji').value || '🗑',
+      image: document.getElementById('dImage').value || null,
       value: Math.max(0, Math.floor(Number(document.getElementById('dValue').value) || 0)),
       chance: Math.max(0.01, Number(document.getElementById('dChance').value) || 1),
       tier: document.getElementById('dTier').value,

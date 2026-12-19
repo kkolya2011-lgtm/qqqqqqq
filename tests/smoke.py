@@ -49,25 +49,51 @@ async def main() -> int:
     print("\n=== 1. Seed data ===")
     async with SessionLocal() as s:
         all_cases = await case_service.list_cases(s)
-        check("cases seeded", len(all_cases) >= 5, f"got {len(all_cases)}")
+        check("cases seeded", len(all_cases) >= 4, f"got {len(all_cases)}")
         free = [c for c in all_cases if c.is_free]
         check("exactly one free case", len(free) == 1, f"got {len(free)}")
         drops = await admin_service.list_drops(s)
         check("gacha drops seeded", len(drops) >= 5, f"got {len(drops)}")
 
-        # chance bands
+        # chance bands: the normal drop must dominate (>= 70 %)
         bad = []
         for c in all_cases:
             if c.is_free:
                 continue
+            top = max(i.chance for i in c.items)
+            if top < 70.0:
+                bad.append((c.slug, top))
+        check("normal drop dominates (>=70%)", not bad, str(bad))
+
+        # every chance must be a positive share
+        bad = []
+        for c in all_cases:
             for i in c.items:
-                if not (7.0 <= i.chance <= 10.0):
+                if i.chance <= 0 or i.chance > 100:
                     bad.append((c.slug, i.name, i.chance))
-        check("paid case chances within 7-10%", not bad, str(bad))
+        check("all chances are valid shares", not bad, str(bad))
 
         for c in all_cases:
             total = sum(i.chance for i in c.items)
             check(f"chance sum ~100 for {c.slug}", abs(total - 100) < 0.01, f"got {total}")
+
+        # rare items must be a small slice
+        rare = []
+        for c in all_cases:
+            if c.is_free:
+                continue
+            for i in c.items:
+                if i.value >= 5000 and i.chance > 3.0:
+                    rare.append((c.slug, i.name, i.chance))
+        check("big prizes are rare (<=3%)", not rare, str(rare))
+
+        # images must be set so the UI can render NFT art
+        no_img = [c.slug for c in all_cases if not c.image]
+        check("cases have cover images", not no_img, str(no_img))
+        no_item_img = [
+            (c.slug, i.name) for c in all_cases for i in c.items if not i.image
+        ]
+        check("items have images", not no_item_img, str(no_item_img))
 
     print("\n=== 2. User & wallet ===")
     async with SessionLocal() as s:
@@ -88,7 +114,7 @@ async def main() -> int:
     async with SessionLocal() as s:
         u = await economy.get_or_create_user(s, 111111)
         await economy.credit(s, u, 100000, note="test funds")
-        gold = await case_service.get_case(s, "gold")
+        gold = await case_service.get_case(s, "case10")
         before = u.balance
         res = await case_service.open_case(s, u, gold)
         check("case paid", before - gold.price + res.value == u.balance)
@@ -212,9 +238,10 @@ async def main() -> int:
                 "name": "Тестовый",
                 "price": 123,
                 "emoji": "🧪",
+                "image": "/webapp/img/case-1.png",
                 "items": [
-                    {"name": "A", "emoji": "🅰️", "value": 10, "chance": 9.0},
-                    {"name": "B", "emoji": "🅱️", "value": 20, "chance": 9.0},
+                    {"name": "A", "emoji": "🅰️", "image": "/webapp/img/ton.png", "value": 10, "chance": 9.0},
+                    {"name": "B", "emoji": "🅱️", "image": "/webapp/img/bear.png", "value": 20, "chance": 9.0},
                 ],
             },
         )
@@ -227,8 +254,8 @@ async def main() -> int:
                 "name": "Тестовый v2",
                 "price": 456,
                 "items": [
-                    {"name": "A", "emoji": "🅰️", "value": 30, "chance": 8.0},
-                    {"name": "B", "emoji": "🅱️", "value": 40, "chance": 8.0},
+                    {"name": "A", "emoji": "🅰️", "image": "/webapp/img/ton.png", "value": 30, "chance": 8.0},
+                    {"name": "B", "emoji": "🅱️", "image": "/webapp/img/bear.png", "value": 40, "chance": 8.0},
                 ],
             },
         )
@@ -248,6 +275,12 @@ async def main() -> int:
             r = await client.get("/api/health")
             check("health endpoint", r.status_code == 200, str(r.status_code))
 
+            r = await client.get("/api/config")
+            check("config endpoint", r.status_code == 200, str(r.status_code))
+            cfg = r.json()
+            check("config has wallet", bool(cfg.get("wallet")))
+            check("config has channel", bool(cfg.get("channel_url")))
+
             r = await client.get("/api/me")
             check("auth required", r.status_code == 401, str(r.status_code))
 
@@ -257,6 +290,62 @@ async def main() -> int:
             r = await client.get("/")
             check("index.html served", r.status_code == 200, str(r.status_code))
             check("html has webapp", "Казино" in r.text)
+
+            # authenticated flow with a properly signed initData
+            from tests.make_init_data import build_init_data
+
+            token = os.environ["BOT_TOKEN"]
+            uid = 555000111
+            init_data = build_init_data(
+                token, {"id": uid, "username": "smoke_user", "first_name": "Smoke"}
+            )
+            ah = {"X-Init-Data": init_data}
+
+            r = await client.get("/api/me", headers=ah)
+            check("signed initData accepted", r.status_code == 200, str(r.status_code))
+            check("me returns balance", r.json().get("balance", 0) > 0)
+
+            r = await client.get("/api/cases", headers=ah)
+            check("cases via API", r.status_code == 200 and len(r.json()["cases"]) >= 4)
+            check(
+                "cases expose images",
+                all(c.get("image") for c in r.json()["cases"] if c["slug"] != "test_case"),
+            )
+            check(
+                "items expose images",
+                all(
+                    i.get("image")
+                    for c in r.json()["cases"]
+                    if c["slug"] != "test_case"
+                    for i in c["items"]
+                ),
+            )
+
+            r = await client.get("/api/referral", headers=ah)
+            check("referral endpoint", r.status_code == 200, str(r.status_code))
+            check("referral has link", bool(r.json().get("link")))
+
+            r = await client.get("/api/inventory", headers=ah)
+            check("inventory endpoint", r.status_code == 200, str(r.status_code))
+
+            r = await client.post(
+                "/api/referral", headers=ah, json={"code": "NOPE1234"}
+            )
+            check("bad referral rejected", r.json().get("ok") is False)
+
+            r = await client.post(
+                "/api/promo", headers=ah, json={"code": "NOPE1234"}
+            )
+            check("bad promo rejected", r.json().get("ok") is False)
+
+            # admin-only endpoints must reject a non-admin
+            r = await client.get("/api/admin/dashboard", headers=ah)
+            check("admin endpoint blocked for user", r.status_code == 403, str(r.status_code))
+
+            # static assets
+            for asset in ("/webapp/img/bg.webp", "/webapp/img/ton.png", "/webapp/css/style.css"):
+                r = await client.get(asset)
+                check(f"asset {asset}", r.status_code == 200, str(r.status_code))
     except Exception as exc:  # pragma: no cover
         check("http api block", False, str(exc))
 

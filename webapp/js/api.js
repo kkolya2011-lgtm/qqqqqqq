@@ -32,11 +32,16 @@ const API = {
     return data;
   },
 
-  me()            { return this.request('/api/me'); },
-  cases()         { return this.request('/api/cases'); },
-  openCase(slug)  { return this.request('/api/cases/open', { method: 'POST', body: { slug } }); },
+  config()         { return this.request('/api/config'); },
+  me()             { return this.request('/api/me'); },
+  cases()          { return this.request('/api/cases'); },
+  openCase(slug)   { return this.request('/api/cases/open', { method: 'POST', body: { slug } }); },
   history()        { return this.request('/api/history'); },
-  games()         { return this.request('/api/games'); },
+  referral()       { return this.request('/api/referral'); },
+  bindReferral(c)  { return this.request('/api/referral', { method: 'POST', body: { code: c } }); },
+  promo(c)         { return this.request('/api/promo', { method: 'POST', body: { code: c } }); },
+  inventory()      { return this.request('/api/inventory'); },
+  games()          { return this.request('/api/games'); },
   startGame(g, b)  { return this.request('/api/games/start', { method: 'POST', body: { game: g, ...b } }); },
   action(g, a, b)  { return this.request('/api/games/action', { method: 'POST', body: { game: g, action: a, ...b } }); },
 
@@ -68,7 +73,8 @@ function toast(message, type = '') {
 }
 
 function fmt(n) {
-  return Number(n || 0).toLocaleString('ru-RU');
+  const v = Number(n || 0);
+  return v.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
 }
 
 function fmtTime(iso) {
@@ -89,6 +95,20 @@ function fmtDuration(sec) {
 
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/** Render an image URL or an emoji fallback. */
+function art(item, fallback = '🎁') {
+  if (item && item.image) {
+    return `<img src="${esc(item.image)}" alt="${esc(item.name || '')}" loading="lazy">`;
+  }
+  return esc(fallback);
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
 
 document.addEventListener('click', (e) => {
   const closeBtn = e.target.closest('[data-close]');

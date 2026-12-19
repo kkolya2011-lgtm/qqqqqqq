@@ -3,12 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0d0d12">
-<title>🎰 Казино</title>
+<meta name="theme-color" content="#050810">
+<title>🎰 NoSaler — Казино</title>
 <link rel="stylesheet" href="/webapp/css/style.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+
+<!-- animated backdrop (generated locally, replaces the dead remote video) -->
+<img id="bg-video" src="/webapp/img/bg.webp" alt="">
+<div class="overlay"></div>
 
 <div id="loader" class="loader">
   <div class="loader-spinner"></div>
@@ -20,40 +24,46 @@
   <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="header-left">
-      <span class="logo">🎰</span>
       <div>
-        <div class="brand">CASINO</div>
+        <div class="logo">NO<span>SALER</span></div>
         <div class="brand-sub" id="userTag">@user</div>
       </div>
     </div>
-    <div class="balance-box">
-      <div class="balance-label">Баланс</div>
-      <div class="balance-value"><span id="balance">0</span> <span class="ton">TON</span></div>
+    <div class="header-right">
+      <button class="btn-inv" id="invBtn">ИНВЕНТАРЬ</button>
+      <div class="balance-box" id="balanceBox">
+        <span id="balance">0</span> <span style="opacity:.7">TON</span>
+      </div>
     </div>
   </header>
 
   <!-- ============ TABS ============ -->
   <nav class="tabs">
-    <button class="tab active" data-tab="cases">🎁 Кейсы</button>
-    <button class="tab" data-tab="games">🎮 Игры</button>
-    <button class="tab" data-tab="history">📜 История</button>
+    <button class="tab active" data-tab="games">🎮 Игры</button>
+    <button class="tab" data-tab="cases">🎁 Кейсы</button>
+    <button class="tab" data-tab="profile">👤 Профиль</button>
     <button class="tab admin-tab hidden" data-tab="admin">🛠 Админ</button>
   </nav>
 
-  <!-- ============ CASES ============ -->
-  <section id="tab-cases" class="tab-panel active">
-    <div class="section-head">
-      <h2>Кейсы</h2>
-      <span class="badge" id="freeCaseBadge">🎁 Бесплатно: 24ч</span>
-    </div>
-    <div class="cases-grid" id="casesGrid"></div>
-  </section>
-
   <!-- ============ GAMES ============ -->
-  <section id="tab-games" class="tab-panel">
-    <div class="section-head">
-      <h2>Игры</h2>
+  <section id="tab-games" class="tab-panel active">
+    <div class="promo-banners">
+      <a href="/webapp/config.js" id="channelBanner" target="_blank" rel="noopener">
+        <div class="banner-icon">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </div>
+        <div class="banner-text"><h4>Наш канал</h4><p>Розыгрыши и новости</p></div>
+        <div class="banner-btn">ПЕРЕЙТИ</div>
+      </a>
+      <a href="/webapp/config.js" id="chatBanner" target="_blank" rel="noopener">
+        <div class="banner-icon" style="background:#10b981">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="banner-text"><h4>Наш чат</h4><p>Общение</p></div>
+        <div class="banner-btn">ПЕРЕЙТИ</div>
+      </a>
     </div>
+
     <div class="games-grid" id="gamesGrid"></div>
 
     <div class="game-stage" id="gameStage">
@@ -61,10 +71,40 @@
     </div>
   </section>
 
-  <!-- ============ HISTORY ============ -->
-  <section id="tab-history" class="tab-panel">
-    <div class="section-head"><h2>История открытий</h2></div>
-    <div class="history-list" id="historyList"></div>
+  <!-- ============ CASES ============ -->
+  <section id="tab-cases" class="tab-panel">
+    <div class="section-head">
+      <h2>Кейсы</h2>
+      <span class="badge" id="freeCaseBadge">🎁 Бесплатно</span>
+    </div>
+    <div class="cases-grid" id="casesGrid"></div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section id="tab-profile" class="tab-panel">
+    <div class="section-head"><h2>Профиль</h2></div>
+
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">👥 Реферальная ссылка</h3>
+      <div class="profile-row">
+        <span id="refLink">Загрузка...</span>
+        <span class="profile-copy" id="copyRef">📋 Копировать</span>
+      </div>
+      <div class="muted" style="margin-top:10px" id="refStats"></div>
+    </div>
+
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">🎟 Промокод</h3>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="promoCode" placeholder="Введите код...">
+        <button class="btn btn-primary" id="promoBtn">ВВОД</button>
+      </div>
+    </div>
+
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">📜 История открытий</h3>
+      <div class="history-list" id="historyList"></div>
+    </div>
   </section>
 
   <!-- ============ ADMIN ============ -->
@@ -102,27 +142,39 @@
 
   <!-- ============ CASE MODAL ============ -->
   <div class="modal" id="caseModal">
-    <div class="modal-card">
+    <div class="modal-box">
       <button class="modal-close" data-close="caseModal">✕</button>
-      <h3 id="modalCaseName">Кейс</h3>
+      <h2 id="modalCaseName">Кейс</h2>
       <p id="modalCaseDesc" class="muted"></p>
 
-      <div class="roll-preview" id="modalRollPreview">
-        <div class="roll-item">?</div>
+      <div class="case-track" id="caseTrack">
+        <div class="case-marker"></div>
       </div>
 
+      <div class="roll-preview" id="modalRollPreview"></div>
+
       <div class="modal-actions">
-        <button class="btn btn-primary btn-lg" id="modalOpenBtn">Открыть за 500 TON</button>
+        <button class="btn btn-primary btn-lg" id="modalOpenBtn">Открыть</button>
       </div>
       <div class="modal-hint muted" id="modalCaseHint"></div>
     </div>
   </div>
 
-  <!-- ============ ADMIN EDIT MODAL ============ -->
+  <!-- ============ INVENTORY MODAL ============ -->
+  <div class="modal" id="invModal">
+    <div class="modal-box">
+      <button class="modal-close" data-close="invModal">✕</button>
+      <h2>Инвентарь</h2>
+      <div id="invList" class="inv-list">Загрузка...</div>
+      <button class="btn-close btn" data-close="invModal">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+
+  <!-- ============ EDIT MODAL ============ -->
   <div class="modal" id="editModal">
-    <div class="modal-card">
+    <div class="modal-box">
       <button class="modal-close" data-close="editModal">✕</button>
-      <h3 id="editTitle">Редактировать</h3>
+      <h2 id="editTitle">Редактировать</h2>
       <div id="editForm" class="form-grid"></div>
       <div class="modal-actions">
         <button class="btn btn-primary" id="editSaveBtn">Сохранить</button>
@@ -130,22 +182,30 @@
     </div>
   </div>
 
-  <!-- ============ RESULT TOAST ============ -->
-  <div id="toast" class="toast"></div>
+  <!-- ============ WIN OVERLAY ============ -->
   <div id="winOverlay" class="win-overlay">
     <div class="win-card">
       <div class="win-emoji" id="winEmoji">🎉</div>
       <div class="win-title" id="winTitle">Поздравляем!</div>
       <div class="win-value" id="winValue">+0 TON</div>
-      <button class="btn btn-primary" id="winClose">Забрать</button>
+      <button class="btn btn-primary btn-lg" id="winClose">Забрать</button>
     </div>
   </div>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="nav-bar">
+    <button class="nav-btn active" data-tab="games"><span>🎮</span>ИГРЫ</button>
+    <button class="nav-btn" data-tab="cases"><span>🎁</span>КЕЙСЫ</button>
+    <button class="nav-btn" data-tab="profile"><span>👤</span>ПРОФИЛЬ</button>
+    <button class="nav-btn admin-tab hidden" data-tab="admin"><span>🛠</span>АДМИН</button>
+  </nav>
 
 </div>
 
 <script src="/webapp/js/api.js"></script>
 <script src="/webapp/js/cases.js"></script>
 <script src="/webapp/js/games.js"></script>
+<script src="/webapp/js/profile.js"></script>
 <script src="/webapp/js/admin.js"></script>
 <script src="/webapp/js/app.js"></script>
 </body>

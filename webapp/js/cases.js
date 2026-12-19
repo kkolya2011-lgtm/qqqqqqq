@@ -12,12 +12,12 @@ const Cases = {
 
   renderFreeBadge(free) {
     const badge = document.getElementById('freeCaseBadge');
-    if (!free) return;
+    if (!badge || !free) return;
     if (free.available) {
-      badge.textContent = '🎁 Бесплатный кейс доступен!';
+      badge.textContent = '🎁 Бесплатный кейс доступен';
       badge.className = 'badge';
     } else {
-      badge.textContent = `⏳ Кейс через ${fmtDuration(free.seconds_left)}`;
+      badge.textContent = `⏳ Через ${fmtDuration(free.seconds_left)}`;
       badge.className = 'badge cooling';
     }
   },
@@ -29,12 +29,9 @@ const Cases = {
       const el = document.createElement('div');
       el.className = 'case-card';
       el.innerHTML = `
-        ${c.is_free ? '<span class="tag-free">FREE</span>' : ''}
-        <span class="case-emoji">${c.emoji || '🎁'}</span>
-        <div class="case-name">${esc(c.name)}</div>
-        <div class="case-price ${c.is_free ? 'free' : ''}">
-          ${c.is_free ? 'БЕСПЛАТНО' : fmt(c.price) + ' TON'}
-        </div>
+        ${c.is_free ? '<span class="tag-free">FREE</span>' : `<span class="tag-price">${fmt(c.price)} TON</span>`}
+        ${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy">` : ''}
+        <h3>${esc(c.name)}</h3>
       `;
       el.onclick = () => this.open(c);
       grid.appendChild(el);
@@ -46,17 +43,28 @@ const Cases = {
     document.getElementById('modalCaseName').textContent = `${c.emoji} ${c.name}`;
     document.getElementById('modalCaseDesc').textContent = c.description || '';
 
+    // The rolling track shows the possible drops.
+    const track = document.getElementById('caseTrack');
+    track.innerHTML = '<div class="case-marker"></div>';
+    for (const item of (c.items || []).slice(0, 8)) {
+      const d = document.createElement('div');
+      d.className = 'case-item';
+      d.innerHTML = item.image
+        ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
+        : esc(item.emoji || '🎁');
+      track.appendChild(d);
+    }
+
     const preview = document.getElementById('modalRollPreview');
     preview.innerHTML = '';
-    for (const item of c.items) {
+    for (const item of (c.items || [])) {
       const d = document.createElement('div');
       d.className = 'roll-item';
-      d.textContent = item.emoji || '🎁';
+      d.innerHTML = item.image
+        ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
+        : esc(item.emoji || '🎁');
       d.title = `${item.name} — ${item.chance}% · ${fmt(item.value)} TON`;
       preview.appendChild(d);
-    }
-    if (!c.items.length) {
-      preview.innerHTML = '<div class="muted">Призы настраиваются в админке</div>';
     }
 
     const btn = document.getElementById('modalOpenBtn');
@@ -64,7 +72,7 @@ const Cases = {
     btn.dataset.slug = c.slug;
 
     document.getElementById('modalCaseHint').textContent =
-      'Шансы предметов: ' + (c.items || []).map(i => `${i.chance}%`).join(' · ');
+      'Шансы: ' + (c.items || []).map(i => `${i.name} ${i.chance}%`).join(' · ');
 
     openModal('caseModal');
   },
@@ -79,27 +87,40 @@ const Cases = {
     const originalText = btn.textContent;
     btn.textContent = 'Открываем…';
 
-    // roll animation
-    const preview = document.getElementById('modalRollPreview');
-    const items = [...preview.querySelectorAll('.roll-item')];
+    // Roll animation over the track.
+    const track = document.getElementById('caseTrack');
+    const items = [...track.querySelectorAll('.case-item')];
     items.forEach(i => i.classList.add('rolling'));
-    await new Promise(r => setTimeout(r, 1100));
+
+    const preview = document.getElementById('modalRollPreview');
+    [...preview.querySelectorAll('.roll-item')].forEach(i => i.classList.add('rolling'));
+
+    await new Promise(r => setTimeout(r, 1200));
 
     try {
       const res = await API.openCase(slug);
       items.forEach(i => i.classList.remove('rolling'));
-      closeModal('caseModal');
-      App.updateBalance(res.balance);
+      [...preview.querySelectorAll('.roll-item')].forEach(i => i.classList.remove('rolling'));
 
+      // Highlight the winning tile.
       const p = res.prize;
-      const rare = p.value >= 1000;
-      Win.show(p.emoji, p.name, p.value, rare);
+      const winner = (c.items || []).findIndex(i => i.name === p.name);
+      if (winner >= 0 && preview.children[winner]) {
+        preview.children[winner].classList.add('won');
+      }
 
-      if (tg) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(() => {
+        closeModal('caseModal');
+        App.updateBalance(res.balance);
+        Win.show(p, res.case);
+        if (tg) tg.HapticFeedback.notificationOccurred('success');
+      }, 500);
+
       await this.load();
-      await History.load();
+      await Profile.loadHistory();
     } catch (err) {
       items.forEach(i => i.classList.remove('rolling'));
+      [...preview.querySelectorAll('.roll-item')].forEach(i => i.classList.remove('rolling'));
       btn.disabled = false;
       btn.textContent = originalText;
       toast(err.message || 'Ошибка', 'error');
@@ -108,50 +129,21 @@ const Cases = {
   },
 };
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
-}
-
 /* ================= Win overlay ================= */
 const Win = {
-  show(emoji, title, value, rare) {
-    document.getElementById('winEmoji').textContent = emoji || '🎉';
-    document.getElementById('winTitle').textContent = title || 'Поздравляем!';
+  show(prize, caseInfo) {
+    const rare = prize.value >= 1000;
+    const el = document.getElementById('winEmoji');
+    if (prize.image) {
+      el.innerHTML = `<img src="${esc(prize.image)}" alt="${esc(prize.name)}">`;
+    } else {
+      el.textContent = prize.emoji || '🎉';
+    }
+    document.getElementById('winTitle').textContent = prize.name || 'Поздравляем!';
     const v = document.getElementById('winValue');
-    v.textContent = (value >= 0 ? '+' : '') + fmt(value) + ' TON';
-    v.className = 'win-value' + (value < 0 ? ' loss' : '');
+    v.textContent = (prize.value >= 0 ? '+' : '') + fmt(prize.value) + ' TON';
+    v.className = 'win-value' + (prize.value < 0 ? ' loss' : '');
     openModal('winOverlay');
     if (tg && rare) tg.HapticFeedback.impactOccurred('heavy');
-  },
-};
-
-/* ================= History ================= */
-const History = {
-  async load() {
-    const list = document.getElementById('historyList');
-    try {
-      const res = await API.history();
-      const items = res.items || [];
-      if (!items.length) {
-        list.innerHTML = '<div class="muted" style="text-align:center;padding:30px">Пока пусто. Открой кейс! 🎁</div>';
-        return;
-      }
-      list.innerHTML = items.map(it => `
-        <div class="history-item">
-          <div class="history-left">
-            <span class="history-emoji">🎁</span>
-            <div>
-              <div class="history-name">${esc(it.prize_name)}</div>
-              <div class="history-date">${fmtTime(it.created_at)} · цена ${fmt(it.price_paid)} TON</div>
-            </div>
-          </div>
-          <div class="history-value ${it.prize_value > 0 ? '' : 'zero'}">${fmt(it.prize_value)} TON</div>
-        </div>
-      `).join('');
-    } catch (err) {
-      list.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
-    }
   },
 };
