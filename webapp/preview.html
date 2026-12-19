@@ -4,16 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050810">
-<title>🎰 NoSaler — Казино (превью)</title>
+<title>🎰 NoSaler — Казино</title>
 <link rel="stylesheet" href="/webapp/css/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-
-<!-- Local preview harness: fakes the Telegram WebApp object so the real
-     application can be opened in a normal browser during development.
-     Replace auth_date=1797713140&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=d7a18dc2fd1b14232e10268e056c7fb3a09a39c771bdecb6407e6c7ee701e968 with the output of:
-         python -m tests.make_init_data <telegram_id> <username>
--->
 
 <!-- animated backdrop (pure CSS, see style.css) -->
 <div id="bg-video" aria-hidden="true"></div>
@@ -26,6 +21,7 @@
 
 <div id="app" class="app hidden">
 
+  <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="header-left">
       <div>
@@ -41,23 +37,26 @@
     </div>
   </header>
 
+  <!-- ============ TABS ============ -->
   <nav class="tabs">
     <button class="tab active" data-tab="games">🎮 Игры</button>
     <button class="tab" data-tab="cases">🎁 Кейсы</button>
+    <button class="tab" data-tab="deposit">💳 Пополнить</button>
     <button class="tab" data-tab="profile">👤 Профиль</button>
     <button class="tab admin-tab hidden" data-tab="admin">🛠 Админ</button>
   </nav>
 
+  <!-- ============ GAMES ============ -->
   <section id="tab-games" class="tab-panel active">
     <div class="promo-banners">
-      <a href="#" id="channelBanner" target="_blank" rel="noopener">
+      <a href="/webapp/config.js" id="channelBanner" target="_blank" rel="noopener">
         <div class="banner-icon">
           <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </div>
         <div class="banner-text"><h4>Наш канал</h4><p>Розыгрыши и новости</p></div>
         <div class="banner-btn">ПЕРЕЙТИ</div>
       </a>
-      <a href="#" id="chatBanner" target="_blank" rel="noopener">
+      <a href="/webapp/config.js" id="chatBanner" target="_blank" rel="noopener">
         <div class="banner-icon" style="background:#10b981">
           <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
         </div>
@@ -73,6 +72,7 @@
     </div>
   </section>
 
+  <!-- ============ CASES ============ -->
   <section id="tab-cases" class="tab-panel">
     <div class="section-head">
       <h2>Кейсы</h2>
@@ -81,8 +81,43 @@
     <div class="cases-grid" id="casesGrid"></div>
   </section>
 
+  <!-- ============ DEPOSIT ============ -->
+  <section id="tab-deposit" class="tab-panel">
+    <div class="section-head"><h2>Пополнить баланс</h2></div>
+
+    <div class="dep-methods" id="depMethods"></div>
+
+    <div class="profile-box" id="depForm" style="display:none">
+      <h3 style="margin:0 0 12px;font-size:15px" id="depFormTitle">Сумма пополнения</h3>
+      <div class="profile-row" style="margin-bottom:10px">
+        <input type="number" id="depAmount" step="0.1" min="1" placeholder="Сумма в TON">
+        <span class="muted">TON</span>
+      </div>
+      <div class="muted" id="depRate" style="margin-bottom:12px"></div>
+      <button class="btn btn-primary" id="depSubmit" style="width:100%">ПОПОЛНИТЬ</button>
+    </div>
+
+    <div class="profile-box" id="depPay" style="display:none">
+      <h3 style="margin:0 0 12px;font-size:15px">Оплата</h3>
+      <div id="depQrWrap" style="display:none;text-align:center;margin-bottom:12px">
+        <img id="depQr" alt="QR-код для оплаты" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:8px">
+        <div class="muted" style="margin-top:8px">Отсканируйте в приложении банка</div>
+      </div>
+      <div id="depPayText" class="muted" style="line-height:1.6"></div>
+      <button class="btn btn-primary" id="depStarsBtn" style="width:100%;margin-top:12px;display:none">ОПЛАТИТЬ ЗВЁЗДАМИ</button>
+      <a class="btn btn-secondary" id="depLinkBtn" style="width:100%;margin-top:8px;display:none" target="_blank" rel="noopener">ОТКРЫТЬ ССЫЛКУ</a>
+    </div>
+
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">📜 История пополнений</h3>
+      <div class="history-list" id="depHistory"></div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
   <section id="tab-profile" class="tab-panel">
     <div class="section-head"><h2>Профиль</h2></div>
+
     <div class="profile-box">
       <h3 style="margin:0 0 12px;font-size:15px">👥 Реферальная ссылка</h3>
       <div class="profile-row">
@@ -91,6 +126,7 @@
       </div>
       <div class="muted" style="margin-top:10px" id="refStats"></div>
     </div>
+
     <div class="profile-box">
       <h3 style="margin:0 0 12px;font-size:15px">🎟 Промокод</h3>
       <div style="display:flex;gap:8px">
@@ -98,15 +134,19 @@
         <button class="btn btn-primary" id="promoBtn">ВВОД</button>
       </div>
     </div>
+
     <div class="profile-box">
       <h3 style="margin:0 0 12px;font-size:15px">📜 История открытий</h3>
       <div class="history-list" id="historyList"></div>
     </div>
   </section>
 
+  <!-- ============ ADMIN ============ -->
   <section id="tab-admin" class="tab-panel">
     <div class="section-head"><h2>Админ-панель</h2></div>
+
     <div class="stat-grid" id="adminStats"></div>
+
     <div class="admin-sub">
       <h3>🔍 Поиск пользователей</h3>
       <div class="search-row">
@@ -115,29 +155,43 @@
       </div>
       <div id="adminSearchResults" class="user-list"></div>
     </div>
+
     <div class="admin-sub">
       <h3>🎁 Кейсы</h3>
       <div id="adminCases" class="admin-cases"></div>
       <button class="btn btn-secondary" id="adminAddCase">+ Добавить кейс</button>
     </div>
+
     <div class="admin-sub">
       <h3>🗑 Говнодроп (пул бесплатного кейса)</h3>
       <div id="adminDrops" class="drops-list"></div>
       <button class="btn btn-secondary" id="adminAddDrop">+ Добавить дроп</button>
     </div>
+
+    <div class="admin-sub">
+      <h3>💳 Пополнения</h3>
+      <div id="adminDeposits" class="drops-list"></div>
+    </div>
+
     <div class="admin-sub">
       <h3>⚙️ Настройки</h3>
       <div id="adminSettings" class="settings-list"></div>
     </div>
   </section>
 
+  <!-- ============ CASE MODAL ============ -->
   <div class="modal" id="caseModal">
     <div class="modal-box">
       <button class="modal-close" data-close="caseModal">✕</button>
       <h2 id="modalCaseName">Кейс</h2>
       <p id="modalCaseDesc" class="muted"></p>
-      <div class="case-track" id="caseTrack"><div class="case-marker"></div></div>
+
+      <div class="case-track" id="caseTrack">
+        <div class="case-marker"></div>
+      </div>
+
       <div class="roll-preview" id="modalRollPreview"></div>
+
       <div class="modal-actions">
         <button class="btn btn-primary btn-lg" id="modalOpenBtn">Открыть</button>
       </div>
@@ -145,6 +199,7 @@
     </div>
   </div>
 
+  <!-- ============ INVENTORY MODAL ============ -->
   <div class="modal" id="invModal">
     <div class="modal-box">
       <button class="modal-close" data-close="invModal">✕</button>
@@ -154,6 +209,7 @@
     </div>
   </div>
 
+  <!-- ============ EDIT MODAL ============ -->
   <div class="modal" id="editModal">
     <div class="modal-box">
       <button class="modal-close" data-close="editModal">✕</button>
@@ -165,6 +221,7 @@
     </div>
   </div>
 
+  <!-- ============ WIN OVERLAY ============ -->
   <div id="winOverlay" class="win-overlay">
     <div class="win-card">
       <div class="win-emoji" id="winEmoji">🎉</div>
@@ -174,32 +231,46 @@
     </div>
   </div>
 
+  <!-- ============ BOTTOM NAV ============ -->
   <nav class="nav-bar">
     <button class="nav-btn active" data-tab="games"><span>🎮</span>ИГРЫ</button>
     <button class="nav-btn" data-tab="cases"><span>🎁</span>КЕЙСЫ</button>
+    <button class="nav-btn" data-tab="deposit"><span>💳</span>ПОПОЛНИТЬ</button>
     <button class="nav-btn" data-tab="profile"><span>👤</span>ПРОФИЛЬ</button>
     <button class="nav-btn admin-tab hidden" data-tab="admin"><span>🛠</span>АДМИН</button>
   </nav>
 
 </div>
 
+
+<!-- Local preview harness: fakes the Telegram WebApp object so the real
+     web app can be opened in a normal browser.  Regenerate with:
+     python -m tests.build_preview <telegram_id> <username>
+-->
 <script>
-// Fake Telegram WebApp object for local preview.
-const INIT_DATA = "auth_date=1797713140&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=d7a18dc2fd1b14232e10268e056c7fb3a09a39c771bdecb6407e6c7ee701e968";
-window.Telegram = {
-  WebApp: {
-    initData: INIT_DATA,
-    ready() {}, expand() {}, close() {},
-    enableClosingConfirmation() {},
-    setHeaderColor() {}, setBackgroundColor() {},
-    HapticFeedback: { notificationOccurred() {}, impactOccurred() {}, selectionChanged() {} },
-  },
-};
+  window.Telegram = {
+    WebApp: {
+      initData: "auth_date=1797720953&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=e85913eb9569751af9661aa5010d7442958ed4f7f304b0c3b9ec8213350c516b",
+      ready() {}, expand() {}, close() {},
+      setHeaderColor() {}, setBackgroundColor() {},
+      enableClosingConfirmation() {},
+      HapticFeedback: { selectionChanged() {}, impactOccurred() {}, notificationOccurred() {} },
+      BackButton: { show() {}, hide() {} },
+      openInvoice() { alert('Telegram invoice (preview mode)'); },
+      showAlert(msg) { alert(msg); },
+      showConfirm() { return true; },
+      openLink(url) { window.open(url, '_blank'); },
+      onEvent() {}, offEvent() {},
+      colorScheme: 'dark', themeParams: {}, platform: 'unknown',
+      version: '7.0', isExpanded: true, viewportHeight: 800, viewportStableHeight: 800,
+    }
+  };
 </script>
 <script src="/webapp/js/api.js"></script>
 <script src="/webapp/js/cases.js"></script>
 <script src="/webapp/js/games.js"></script>
 <script src="/webapp/js/profile.js"></script>
+<script src="/webapp/js/deposit.js"></script>
 <script src="/webapp/js/admin.js"></script>
 <script src="/webapp/js/app.js"></script>
 </body>
