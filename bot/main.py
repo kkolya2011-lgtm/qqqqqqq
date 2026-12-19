@@ -28,7 +28,9 @@ async def start_bot() -> None:
     """Start polling for Telegram updates.
 
     Retries on transient network errors and never takes the web server down
-    with it.
+    with it.  A ``TelegramConflictError`` means another process is polling the
+    same token — that is logged loudly, because the fix is to stop the other
+    instance, not to retry faster.
     """
     bot = Bot(token=settings.BOT_TOKEN)
     set_bot(bot)
@@ -36,6 +38,7 @@ async def start_bot() -> None:
     dp.include_router(router)
 
     backoff = 3
+    conflict_reported = False
     while True:
         try:
             await set_bot_commands(bot)
@@ -48,11 +51,31 @@ async def start_bot() -> None:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # network / auth problems
+            if _is_conflict(exc):
+                if not conflict_reported:
+                    conflict_reported = True
+                    log.error(
+                        "CONFLICT: another instance is polling bot @%s with the same "
+                        "BOT_TOKEN. Messages will keep going to that instance. "
+                        "Stop the other deployment (it also owns the bot menu).",
+                        settings.BOT_USERNAME,
+                    )
+                await asyncio.sleep(5)
+                continue
             log.warning(
                 "Telegram polling failed (%s); retrying in %ss", exc, backoff
             )
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 60)
+
+
+def _is_conflict(exc: BaseException) -> bool:
+    """True when the failure is Telegram's 'another getUpdates is running'."""
+    name = type(exc).__name__
+    if "Conflict" in name:
+        return True
+    text = str(exc).lower()
+    return "conflict" in text and "getupdates" in text
 
 
 async def main() -> None:
