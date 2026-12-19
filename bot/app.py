@@ -679,6 +679,31 @@ async def admin_rotate_seed(tg: dict = Depends(admin_user)) -> dict:
         return {"old_seed": old}
 
 
+@app.post("/api/admin/notify")
+async def admin_notify(tg: dict = Depends(admin_user)) -> dict:
+    """Send a test message to every admin so the deployment can be verified
+    from inside Telegram."""
+    from aiogram import Bot
+
+    from bot.handlers import _webapp_kb
+
+    sent, failed = [], []
+    async with Bot(token=settings.BOT_TOKEN) as bot:
+        for admin_id in settings.admin_ids:
+            try:
+                await bot.send_message(
+                    admin_id,
+                    "🎰 <b>✅ Тест: бот на связи.</b>\n\n"
+                    f"WebApp: <code>{settings.WEBAPP_URL.rstrip('/')}/webapp/index.html</code>",
+                    reply_markup=_webapp_kb(),
+                    parse_mode="HTML",
+                )
+                sent.append(admin_id)
+            except Exception as exc:  # pragma: no cover
+                failed.append(f"{admin_id}: {exc}")
+    return {"sent": sent, "failed": failed}
+
+
 # --------------------------------------------------------------------------
 # Static web app
 # --------------------------------------------------------------------------
