@@ -1,0 +1,353 @@
+/* ================= Admin panel ================= */
+const Admin = {
+  editing: null,
+
+  async load() {
+    await this.loadStats();
+    await this.loadCases();
+    await this.loadDrops();
+    await this.loadSettings();
+  },
+
+  async loadStats() {
+    const grid = document.getElementById('adminStats');
+    try {
+      const d = await API.adminDashboard();
+      const u = d.users, m = d.money, a = d.activity;
+      grid.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Пользователей</div>
+          <div class="stat-value">${fmt(u.total)}</div>
+          <div class="muted">+${fmt(u.new_24h)} за 24ч</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">В игре</div>
+          <div class="stat-value gold">${fmt(m.total_balance)}</div>
+          <div class="muted">TON на балансах</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Поставлено</div>
+          <div class="stat-value">${fmt(m.total_wagered)}</div>
+          <div class="muted">TON</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Выиграно</div>
+          <div class="stat-value">${fmt(m.total_won)}</div>
+          <div class="muted">TON</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Прибыль казино</div>
+          <div class="stat-value ${m.house_profit >= 0 ? 'positive' : 'negative'}">${fmt(m.house_profit)}</div>
+          <div class="muted">за всё время</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Прибыль за 24ч</div>
+          <div class="stat-value ${m.profit_24h >= 0 ? 'positive' : 'negative'}">${fmt(m.profit_24h)}</div>
+          <div class="muted">TON</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Открыто кейсов</div>
+          <div class="stat-value">${fmt(a.cases_opened)}</div>
+          <div class="muted">всего</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Заявок на вывод</div>
+          <div class="stat-value ${a.pending_withdrawals > 0 ? 'negative' : ''}">${fmt(a.pending_withdrawals)}</div>
+          <div class="muted">ожидают</div>
+        </div>
+      `;
+    } catch (err) {
+      grid.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+
+  async search() {
+    const q = document.getElementById('adminSearch').value.trim();
+    const box = document.getElementById('adminSearchResults');
+    if (!q) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="muted">Поиск…</div>';
+    try {
+      const res = await API.adminSearchUsers(q);
+      const users = res.users || [];
+      if (!users.length) { box.innerHTML = '<div class="muted">Никого не найдено</div>'; return; }
+      box.innerHTML = users.map(u => `
+        <div class="user-row">
+          <div class="user-info">
+            <div class="user-name">${esc(u.username ? '@' + u.username : (u.first_name || 'Игрок'))}
+              ${u.is_banned ? '<span class="badge-banned">БАН</span>' : ''}</div>
+            <div class="user-sub">ID ${u.telegram_id} · баланс ${fmt(u.balance)} TON · выиграл ${fmt(u.total_won)}</div>
+          </div>
+          <div class="user-actions">
+            <button class="btn btn-secondary btn-sm" data-user="${u.id}" data-act="give">+TON</button>
+            <button class="btn btn-secondary btn-sm" data-user="${u.id}" data-act="take">−TON</button>
+            <button class="btn ${u.is_banned ? 'btn-green' : 'btn-red'} btn-sm" data-user="${u.id}" data-act="ban">
+              ${u.is_banned ? 'Разбан' : 'Бан'}</button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-act]').forEach(btn => {
+        btn.onclick = () => this.userAction(btn.dataset.user, btn.dataset.act);
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+
+  async userAction(userId, act) {
+    try {
+      if (act === 'give' || act === 'take') {
+        const raw = prompt(act === 'give' ? 'Сколько TON начислить?' : 'Сколько TON списать?');
+        if (raw === null) return;
+        const amount = Math.floor(Number(raw));
+        if (!amount || amount <= 0) { toast('Некорректная сумма', 'error'); return; }
+        await API.adminBalance(userId, act === 'give' ? amount : -amount);
+        toast(act === 'give' ? `Начислено ${amount} TON` : `Списано ${amount} TON`, 'ok');
+      } else if (act === 'ban') {
+        const u = await API.adminUser(userId);
+        if (!u.is_banned) {
+          const reason = prompt('Причина бана:', 'Нарушение правил') || 'Нарушение правил';
+          await API.adminBan(userId, true, reason);
+          toast('Пользователь забанен', 'ok');
+        } else {
+          await API.adminBan(userId, false, '');
+          toast('Пользователь разбанен', 'ok');
+        }
+      }
+      await this.search();
+      await this.loadStats();
+    } catch (err) {
+      toast(err.message || 'Ошибка', 'error');
+    }
+  },
+
+  async loadCases() {
+    const box = document.getElementById('adminCases');
+    try {
+      const res = await API.adminCases();
+      const cases = res.cases || [];
+      box.innerHTML = cases.map(c => `
+        <div class="case-row">
+          <div class="user-info">
+            <div class="user-name">${c.emoji} ${esc(c.name)} ${c.is_free ? '<span class="tag-free" style="position:static">FREE</span>' : ''}</div>
+            <div class="user-sub">${esc(c.slug)} · ${fmt(c.price)} TON · ${c.items.length} предметов · ${c.is_active ? 'активен' : 'выключен'}</div>
+          </div>
+          <div class="user-actions">
+            <button class="btn btn-secondary btn-sm" data-case-edit='${esc(JSON.stringify(c))}'>✏️</button>
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-case-edit]').forEach(b => {
+        b.onclick = () => this.editCase(JSON.parse(b.dataset.caseEdit));
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+
+  editCase(c) {
+    this.editing = { type: 'case', data: c || null };
+    const form = document.getElementById('editForm');
+    const d = c || { slug: '', name: '', description: '', price: 0, emoji: '🎁', is_free: false, is_active: true, items: [] };
+    form.innerHTML = `
+      <div class="full"><label>Название</label><input id="fName" value="${esc(d.name)}"></div>
+      <div class="full"><label>Slug (латиница)</label><input id="fSlug" value="${esc(d.slug)}"></div>
+      <div><label>Цена (TON)</label><input id="fPrice" type="number" value="${d.price}"></div>
+      <div><label>Эмодзи</label><input id="fEmoji" value="${esc(d.emoji || '🎁')}"></div>
+      <div class="full"><label>Описание</label><input id="fDesc" value="${esc(d.description || '')}"></div>
+      <div class="full" style="display:flex;gap:14px;align-items:center">
+        <label style="margin:0"><input type="checkbox" id="fFree" style="width:auto" ${d.is_free ? 'checked' : ''}> Бесплатный кейс</label>
+        <label style="margin:0"><input type="checkbox" id="fActive" style="width:auto" ${d.is_active ? 'checked' : ''}> Активен</label>
+      </div>
+      <div class="items-editor" id="fItems">
+        <label>Предметы (шанс в %)</label>
+        ${(d.items || []).map((i, idx) => `
+          <div class="item-row">
+            <input placeholder="Название" value="${esc(i.name)}" data-ii="${idx}" data-f="name">
+            <input placeholder="Эмодзи" value="${esc(i.emoji || '')}" data-ii="${idx}" data-f="emoji">
+            <input placeholder="Цена" type="number" value="${i.value}" data-ii="${idx}" data-f="value">
+            <input placeholder="Шанс %" type="number" step="0.1" value="${i.chance}" data-ii="${idx}" data-f="chance">
+            <button class="item-del" data-del="${idx}">✕</button>
+          </div>`).join('')}
+        <button class="btn btn-secondary btn-sm add-item-btn" id="fAddItem">+ предмет</button>
+      </div>
+    `;
+    document.getElementById('fAddItem').onclick = () => this.addItemRow();
+    form.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = () => {
+        const row = form.querySelector(`[data-ii="${b.dataset.del}"]`).closest('.item-row');
+        row.remove();
+      };
+    });
+    document.getElementById('editTitle').textContent = c ? 'Редактировать кейс' : 'Новый кейс';
+    openModal('editModal');
+  },
+
+  addItemRow() {
+    const box = document.getElementById('fItems');
+    const idx = box.querySelectorAll('.item-row').length;
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+      <input placeholder="Название" data-ii="${idx}" data-f="name">
+      <input placeholder="Эмодзи" data-ii="${idx}" data-f="emoji">
+      <input placeholder="Цена" type="number" data-ii="${idx}" data-f="value">
+      <input placeholder="Шанс %" type="number" step="0.1" data-ii="${idx}" data-f="chance">
+      <button class="item-del" data-del="${idx}">✕</button>`;
+    box.insertBefore(row, document.getElementById('fAddItem'));
+    row.querySelector('[data-del]').onclick = () => row.remove();
+  },
+
+  async saveCase() {
+    const form = document.getElementById('editForm');
+    const rows = [...form.querySelectorAll('.item-row')];
+    const items = rows.map(r => {
+      const get = f => r.querySelector(`[data-f="${f}"]`).value;
+      return {
+        name: get('name') || 'Приз',
+        emoji: get('emoji') || '🎁',
+        value: Math.max(0, Math.floor(Number(get('value')) || 0)),
+        chance: Math.max(0.01, Number(get('chance')) || 1),
+        is_rare: false,
+      };
+    }).filter(i => i.name);
+
+    const payload = {
+      slug: (document.getElementById('fSlug').value || '').trim().toLowerCase(),
+      name: document.getElementById('fName').value || 'Кейс',
+      description: document.getElementById('fDesc').value || '',
+      price: Math.max(0, Math.floor(Number(document.getElementById('fPrice').value) || 0)),
+      emoji: document.getElementById('fEmoji').value || '🎁',
+      is_free: document.getElementById('fFree').checked,
+      is_active: document.getElementById('fActive').checked,
+      sort_order: 0,
+      items,
+    };
+    if (!payload.slug) { toast('Укажи slug', 'error'); return; }
+
+    try {
+      await API.adminSaveCase(payload);
+      closeModal('editModal');
+      toast('Кейс сохранён', 'ok');
+      await this.loadCases();
+      await Cases.load();
+    } catch (err) {
+      toast(err.message || 'Ошибка', 'error');
+    }
+  },
+
+  async loadDrops() {
+    const box = document.getElementById('adminDrops');
+    try {
+      const res = await API.adminDrops();
+      const drops = res.drops || [];
+      box.innerHTML = drops.map(d => `
+        <div class="drop-row">
+          <div class="user-info">
+            <div class="user-name">${d.emoji} ${esc(d.name)}</div>
+            <div class="user-sub">${fmt(d.value)} TON · шанс ${d.chance}% · ${d.tier}</div>
+          </div>
+          <div class="user-actions">
+            <button class="btn btn-secondary btn-sm" data-drop-edit='${esc(JSON.stringify(d))}'>✏️</button>
+            <button class="btn btn-red btn-sm" data-drop-del="${d.id}">🗑</button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-drop-edit]').forEach(b => {
+        b.onclick = () => this.editDrop(JSON.parse(b.dataset.dropEdit));
+      });
+      box.querySelectorAll('[data-drop-del]').forEach(b => {
+        b.onclick = async () => {
+          if (!confirm('Удалить дроп?')) return;
+          try {
+            await API.adminDeleteDrop(Number(b.dataset.dropDel));
+            toast('Удалено', 'ok');
+            await this.loadDrops();
+          } catch (err) { toast(err.message, 'error'); }
+        };
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+
+  editDrop(d) {
+    const drop = d || { name: '', emoji: '🗑', value: 0, chance: 10, tier: 'common', is_active: true };
+    const form = document.getElementById('editForm');
+    form.innerHTML = `
+      <div class="full"><label>Название</label><input id="dName" value="${esc(drop.name)}"></div>
+      <div><label>Эмодзи</label><input id="dEmoji" value="${esc(drop.emoji)}"></div>
+      <div><label>Цена (TON)</label><input id="dValue" type="number" value="${drop.value}"></div>
+      <div><label>Шанс (%)</label><input id="dChance" type="number" step="0.1" value="${drop.chance}"></div>
+      <div><label>Тир</label>
+        <select id="dTier">
+          <option value="trash" ${drop.tier==='trash'?'selected':''}>trash</option>
+          <option value="common" ${drop.tier==='common'?'selected':''}>common</option>
+          <option value="rare" ${drop.tier==='rare'?'selected':''}>rare</option>
+          <option value="epic" ${drop.tier==='epic'?'selected':''}>epic</option>
+          <option value="legend" ${drop.tier==='legend'?'selected':''}>legend</option>
+        </select>
+      </div>
+      <div class="full"><label style="display:flex;gap:10px;align-items:center;margin:0">
+        <input type="checkbox" id="dActive" style="width:auto" ${drop.is_active?'checked':''}> Активен</label></div>
+    `;
+    document.getElementById('editTitle').textContent = d ? 'Редактировать дроп' : 'Новый дроп';
+    this.editing = { type: 'drop', data: d };
+    openModal('editModal');
+  },
+
+  async saveDrop() {
+    const payload = {
+      name: document.getElementById('dName').value || 'Дроп',
+      emoji: document.getElementById('dEmoji').value || '🗑',
+      value: Math.max(0, Math.floor(Number(document.getElementById('dValue').value) || 0)),
+      chance: Math.max(0.01, Number(document.getElementById('dChance').value) || 1),
+      tier: document.getElementById('dTier').value,
+      is_active: document.getElementById('dActive').checked,
+    };
+    try {
+      await API.adminSaveDrop(payload);
+      closeModal('editModal');
+      toast('Дроп сохранён', 'ok');
+      await this.loadDrops();
+    } catch (err) {
+      toast(err.message || 'Ошибка', 'error');
+    }
+  },
+
+  async loadSettings() {
+    const box = document.getElementById('adminSettings');
+    try {
+      const s = await API.adminSettings();
+      const defs = [
+        ['house_edge', 'House edge (0.04 = 4%)'],
+        ['min_bet', 'Мин. ставка'],
+        ['max_bet', 'Макс. ставка'],
+        ['free_case_cooldown_hours', 'Кулдаун бесплатного кейса (часы)'],
+      ];
+      box.innerHTML = defs.map(([k, label]) => `
+        <div class="setting-row">
+          <div class="user-info"><div class="user-name">${label}</div>
+          <div class="user-sub">${k}</div></div>
+          <div class="user-actions">
+            <input style="width:110px" data-set="${k}" value="${esc(s[k] || '')}">
+            <button class="btn btn-primary btn-sm" data-setsave="${k}">💾</button>
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-setsave]').forEach(b => {
+        b.onclick = async () => {
+          const key = b.dataset.setsave;
+          const inp = box.querySelector(`[data-set="${key}"]`);
+          try {
+            await API.adminSetSetting(key, inp.value);
+            toast('Сохранено', 'ok');
+          } catch (err) { toast(err.message, 'error'); }
+        };
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+};
