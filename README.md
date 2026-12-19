@@ -112,6 +112,14 @@ python -m bot.main
 
 В @BotFather: `/newapp` → выбери бота → укажи **HTTPS-адрес** приложения → иконка.
 
+> ⚠️ **Важно: один токен — один poller.** Telegram разрешает только один
+> `getUpdates` на токен. Если старое казино (например, копия на Render) ещё
+> крутится с тем же `BOT_TOKEN`, новый бот получит
+> `TelegramConflictError: terminated by other getUpdates request` и не будет
+> отвечать — сообщения уйдут старому инстансу. Останови старый деплой.
+> Бот сам пишет об этом понятной ошибкой в лог:
+> `CONFLICT: another instance is polling bot @<username>`.
+
 ---
 
 ## ☁️ Бесплатный хостинг
