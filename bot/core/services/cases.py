@@ -111,30 +111,39 @@ async def open_case(
             session, user, price, TxType.BET, note=f"case {case.slug}"
         )
 
-    if case.is_free:
+    # Both free and paid cases draw from their own item table, so the free
+    # case shows exactly the chances listed on its card.  The global drop
+    # pool is only a fallback for a free case that has no items yet.
+    items = [
+        {
+            "name": i.name,
+            "emoji": i.emoji,
+            "image": i.image,
+            "value": i.value,
+            "chance": i.chance,
+            "id": i.id,
+        }
+        for i in case.items
+    ]
+    if items:
+        picked = _pick_weighted(items)
+        item_id = picked.get("id")
+    elif case.is_free:
         pool = await _pool_drops(session)
         if not pool:
             pool = [
-                {"name": "0.10 TON", "emoji": "🪙", "value": 0.10, "chance": 10.0}
+                {
+                    "name": "0.10 TON",
+                    "emoji": "🪙",
+                    "image": "/webapp/img/ton.png",
+                    "value": 0.10,
+                    "chance": 10.0,
+                }
             ]
         picked = _pick_weighted(pool)
         item_id = None
     else:
-        items = [
-            {
-                "name": i.name,
-                "emoji": i.emoji,
-                "image": i.image,
-                "value": i.value,
-                "chance": i.chance,
-                "id": i.id,
-            }
-            for i in case.items
-        ]
-        if not items:
-            raise NoCases(f"case {case.slug} has no items")
-        picked = _pick_weighted(items)
-        item_id = picked.get("id")
+        raise NoCases(f"case {case.slug} has no items")
 
     value = round(float(picked["value"]), 6)
     seed = secrets.token_hex(8)
