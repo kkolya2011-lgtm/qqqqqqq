@@ -15,10 +15,8 @@ data/
 *.db-journal
 *.sqlite3
 
-# The generated background is binary and large — rebuild it with
-#   python -m tests.build_assets
-webapp/img/bg.webp
-webapp/img/bg-poster.jpg
+# The animated backdrop is pure CSS (no binary asset needed).
+# If you regenerate a raster background, keep it small and un-ignored.
 
 .vscode/
 .idea/
