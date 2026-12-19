@@ -1,0 +1,79 @@
+"""Central configuration. All values come from environment / .env file."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(BASE_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- Telegram ---
+    BOT_TOKEN: str = ""
+    BOT_USERNAME: str = "noplayhub_bot"
+    ADMIN_IDS: str = ""            # comma separated telegram user ids
+    WEBAPP_URL: str = ""           # public https url of the web app
+    APP_SHORT_NAME: str = "nosaler"
+
+    # --- TON ---
+    WALLET: str = "UQAUhd7_xqX1M8ybng3_6NEUH79tAZpHOa8Y6Agkzn9Z74U2"
+    TON_API_KEY: str = ""
+    START_BALANCE: float = 0.0
+
+    # --- Social links (shown in the web app) ---
+    CHANNEL_URL: str = "https://t.me/noplayhub"
+    CHAT_URL: str = "https://t.me/nosalerchat"
+
+    # --- Database ---
+    DATABASE_URL: str = f"sqlite+aiosqlite:///{BASE_DIR / 'data' / 'casino.db'}"
+
+    # --- Server ---
+    HOST: str = "0.0.0.0"
+    PORT: int = 8080
+    WEBAPP_BASE: str = "/webapp"
+
+    # --- Economy ---
+    START_BALANCE_COINS: int = 1000
+    DAILY_BONUS_AMOUNT: int = 500
+    FREE_CASE_COOLDOWN_HOURS: int = 24
+
+    # --- House edge / RTP ---
+    HOUSE_EDGE: float = 0.04        # 4% house edge on games
+    MIN_BET: int = 10
+    MAX_BET: int = 100_000
+
+    # --- Referral ---
+    REFERRAL_REWARD: float = 0.1    # 10% of the referred player's deposit
+
+    @property
+    def admin_ids(self) -> list[int]:
+        out: list[int] = []
+        for chunk in self.ADMIN_IDS.replace(" ", "").split(","):
+            if not chunk:
+                continue
+            try:
+                out.append(int(chunk))
+            except ValueError:
+                continue
+        return out
+
+    def is_admin(self, telegram_id: int) -> bool:
+        return telegram_id in self.admin_ids
+
+
+settings = Settings()
+
+# Make sure the data dir exists for sqlite
+if settings.DATABASE_URL.startswith("sqlite"):
+    db_path = settings.DATABASE_URL.split("///")[-1]
+    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+
+os.environ.setdefault("PYTHONUNBUFFERED", "1")

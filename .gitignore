@@ -1,4 +1,3 @@
-bot/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -6,6 +5,7 @@ __pycache__/
 venv/
 env/
 
+# Keep the real secrets out of git, but the app source in bot/ must be tracked
 .env
 .env.*
 !.env.example
@@ -15,13 +15,14 @@ data/
 *.db-journal
 *.sqlite3
 
-webapp/img/*.png
-!webapp/img/.gitkeep
+# The generated background is binary and large — rebuild it with
+#   python -m tests.build_assets
+webapp/img/bg.webp
+webapp/img/bg-poster.jpg
 
 .vscode/
 .idea/
 .DS_Store
-__pycache__/
 .pytest_cache/
 .ruff_cache/
 *.log

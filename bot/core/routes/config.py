@@ -1,0 +1,22 @@
+"""Public runtime configuration for the WebApp (social links, wallet)."""
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from bot.core.config import settings
+
+router = APIRouter(prefix="/api", tags=["config"])
+
+
+@router.get("/config")
+async def public_config() -> dict:
+    """Settings the frontend needs before the user is authenticated."""
+    return {
+        "channel_url": settings.CHANNEL_URL,
+        "chat_url": settings.CHAT_URL,
+        "wallet": settings.WALLET,
+        "min_bet": settings.MIN_BET,
+        "max_bet": settings.MAX_BET,
+        "house_edge": settings.HOUSE_EDGE,
+        "free_case_cooldown_hours": settings.FREE_CASE_COOLDOWN_HOURS,
+    }

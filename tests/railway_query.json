@@ -1,0 +1,3 @@
+{
+  "query": "query { project(id: \"da94b03d-6307-4226-899f-4a8711f458dc\") { services { edges { node { id name buildConfig deploymentConfig } } } } }"
+}

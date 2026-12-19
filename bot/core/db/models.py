@@ -1,0 +1,219 @@
+"""SQLAlchemy ORM models for the casino."""
+from __future__ import annotations
+
+import enum
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class TxType(str, enum.Enum):
+    DEPOSIT = "deposit"
+    WITHDRAW = "withdraw"
+    BET = "bet"
+    WIN = "win"
+    REFUND = "refund"
+    GIFT = "gift"
+    ADMIN_CREDIT = "admin_credit"
+    ADMIN_DEBIT = "admin_debit"
+    FREE_CASE = "free_case"
+    DAILY_BONUS = "daily_bonus"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    first_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    balance: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
+    total_won: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_wagered: Mapped[int] = mapped_column(BigInteger, default=0)
+    games_played: Mapped[int] = mapped_column(Integer, default=0)
+    cases_opened: Mapped[int] = mapped_column(Integer, default=0)
+    is_banned: Mapped[bool] = mapped_column(Boolean, default=False)
+    ban_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    referral_code: Mapped[str] = mapped_column(String(16), unique=True, index=True)
+    referred_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    transactions: Mapped[list["Transaction"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class Transaction(Base):
+    """Every balance movement is recorded here (audit trail)."""
+
+    __tablename__ = "transactions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    type: Mapped[TxType] = mapped_column(Enum(TxType), index=True)
+    amount: Mapped[int] = mapped_column(BigInteger)          # signed
+    balance_after: Mapped[int] = mapped_column(BigInteger)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+    user: Mapped[User] = relationship(back_populates="transactions")
+
+
+class Case(Base):
+    """A case (gacha container)."""
+
+    __tablename__ = "cases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    price: Mapped[int] = mapped_column(BigInteger, default=0)       # 0 == free
+    is_free: Mapped[bool] = mapped_column(Boolean, default=False)
+    emoji: Mapped[str] = mapped_column(String(16), default="🎁")
+    image: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    items: Mapped[list["CaseItem"]] = relationship(
+        back_populates="case", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class CaseItem(Base):
+    """One prize inside a case with its drop probability (in percent)."""
+
+    __tablename__ = "case_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    emoji: Mapped[str] = mapped_column(String(16), default="💎")
+    image: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    value: Mapped[int] = mapped_column(BigInteger, default=0)       # payout in coins
+    chance: Mapped[float] = mapped_column(Float, default=10.0)     # 7..10 for big cases
+    weight: Mapped[int] = mapped_column(Integer, default=100)      # internal weight
+    is_rare: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    case: Mapped[Case] = relationship(back_populates="items")
+
+
+class CaseOpen(Base):
+    """History of a case opening."""
+
+    __tablename__ = "case_opens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("case_items.id"), nullable=True)
+    prize_name: Mapped[str] = mapped_column(String(128), default="")
+    prize_image: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    prize_value: Mapped[int] = mapped_column(BigInteger, default=0)
+    price_paid: Mapped[int] = mapped_column(BigInteger, default=0)
+    seed: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class GameRound(Base):
+    """State of an active or finished game round (mines, rocket, upgrader...)."""
+
+    __tablename__ = "game_rounds"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    game: Mapped[str] = mapped_column(String(32), index=True)
+    bet: Mapped[int] = mapped_column(BigInteger, default=0)
+    state: Mapped[str] = mapped_column(Text, default="{}")   # json payload
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    profit: Mapped[int] = mapped_column(BigInteger, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow
+    )
+
+
+class DailyBonus(Base):
+    __tablename__ = "daily_bonuses"
+    __table_args__ = (UniqueConstraint("user_id", "kind", name="uq_daily_kind_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32), default="daily")   # daily | free_case
+    claimed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    next_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class Setting(Base):
+    """Key/value runtime settings editable from the admin panel."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow
+    )
+
+
+class PromoCode(Base):
+    __tablename__ = "promo_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    amount: Mapped[int] = mapped_column(BigInteger, default=0)
+    max_uses: Mapped[int] = mapped_column(Integer, default=0)     # 0 == unlimited
+    uses: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Withdrawal(Base):
+    __tablename__ = "withdrawals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    amount: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[str] = mapped_column(String(32), default="TON")
+    destination: Mapped[str] = mapped_column(String(128), default="")
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class GachaDrop(Base):
+    """Global free-case drop pool (the "говнодроп" / trash tier)."""
+
+    __tablename__ = "gacha_drops"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    emoji: Mapped[str] = mapped_column(String(16), default="🗑")
+    image: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    value: Mapped[int] = mapped_column(BigInteger, default=0)
+    chance: Mapped[float] = mapped_column(Float, default=10.0)
+    tier: Mapped[str] = mapped_column(String(16), default="trash")  # trash|common|rare|epic|legend
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
