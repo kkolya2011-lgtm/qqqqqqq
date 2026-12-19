@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8080
     WEBAPP_BASE: str = "/webapp"
+    # How often the app pings its own health endpoint (keeps the container
+    # awake on hosts that sleep idle services).  0 disables it.
+    KEEPALIVE_SECONDS: int = 240
 
     # --- Economy (real TON) ---
     START_BALANCE_COINS: float = 10.0
@@ -52,6 +55,23 @@ class Settings(BaseSettings):
 
     # --- Referral ---
     REFERRAL_REWARD: float = 0.1    # 10% of the referred player's deposit
+
+    # --- Deposits (top-up) ---
+    # How many TON one unit of each currency is worth.
+    STAR_RATE: float = 0.02        # 1 Telegram Star  -> 0.02 TON
+    GRAM_RATE: float = 0.005       # 1 Telegram Gram -> 0.005 TON
+    # СБП is paid in roubles; 1 TON is worth this many roubles.
+    SBP_RUB_PER_TON: float = 120.0
+    SBP_BONUS_PERCENT: float = 0.0  # extra % credited on top for СБП
+    STARS_BONUS_PERCENT: float = 0.0
+    GRAM_BONUS_PERCENT: float = 0.0
+    MIN_DEPOSIT: float = 1.0        # minimum TON per top-up
+    MAX_DEPOSIT: float = 1000.0     # maximum TON per top-up
+    DEPOSIT_BONUS: float = 0.0      # default bonus % for every method
+    # Card / QR details shown to the player for СБП.
+    SBP_HOLDER: str = ""
+    SBP_BANK: str = ""
+    SBP_PHONE: str = ""
 
     @property
     def admin_ids(self) -> list[int]:

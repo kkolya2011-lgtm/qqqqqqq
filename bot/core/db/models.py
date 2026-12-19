@@ -205,6 +205,35 @@ class Withdrawal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class Deposit(Base):
+    """A top-up request.
+
+    ``method`` is one of:
+      * ``stars``  — Telegram Stars, paid inside Telegram
+      * ``gram``   — Telegram Gram
+      * ``sbp``    — СБП (bank card / QR), paid manually to the casino wallet
+      * ``ton``    — direct TON transfer to the casino wallet
+
+    ``amount`` is always in TON (the credited currency).  ``paid_amount`` and
+    ``paid_currency`` keep the original amount the player sent.
+    """
+
+    __tablename__ = "deposits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    method: Mapped[str] = mapped_column(String(16), index=True)
+    amount: Mapped[float] = mapped_column(Float)            # TON credited
+    paid_amount: Mapped[float] = mapped_column(Float)       # what was sent
+    paid_currency: Mapped[str] = mapped_column(String(16), default="TON")
+    bonus: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    payload: Mapped[str | None] = mapped_column(Text, nullable=True)
+    admin_note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    credited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class GachaDrop(Base):
     """Global free-case drop pool (the "говнодроп" / trash tier)."""
 

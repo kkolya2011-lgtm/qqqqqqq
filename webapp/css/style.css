@@ -462,6 +462,32 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 /* ---------- profile ---------- */
 .profile-box { background: var(--card); padding: 20px; border-radius: var(--radius);
   margin-bottom: 15px; backdrop-filter: blur(10px); border: 1px solid var(--line); }
+
+/* ---------- deposit methods ---------- */
+.dep-methods {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px; margin-bottom: 15px;
+}
+.dep-method {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 14px 10px; border-radius: var(--radius); cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); color: #fff;
+  transition: .12s; position: relative; font-family: inherit;
+}
+.dep-method:active { transform: scale(.97); }
+.dep-method.active { border-color: var(--accent-glow); background: rgba(30,58,138,.35); }
+.dep-method-icon { font-size: 26px; line-height: 1; }
+.dep-method-title { font-size: 13px; font-weight: 800; }
+.dep-method-rate { font-size: 10.5px; color: var(--muted); text-align: center; }
+.dep-method-bonus {
+  position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800;
+  background: var(--green); color: #04240f; padding: 2px 6px; border-radius: 6px;
+}
+.hist-status { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.hist-status.ok { color: var(--green); }
+.hist-status.wait { color: #fbbf24; }
+.hist-status.bad { color: #f87171; }
+#depPayText code { font-size: 12px; word-break: break-all; color: var(--accent-glow); }
 .profile-row { display: flex; background: rgba(0,0,0,.5); padding: 10px;
   border-radius: 10px; align-items: center; justify-content: space-between; gap: 10px; }
 .profile-row span { font-size: 12px; color: var(--muted); overflow: hidden;

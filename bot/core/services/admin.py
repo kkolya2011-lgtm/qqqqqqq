@@ -163,8 +163,8 @@ async def set_ban(
 
 
 async def change_balance(
-    session: AsyncSession, user: User, amount: int, note: str = "admin"
-) -> int:
+    session: AsyncSession, user: User, amount: float, note: str = "admin"
+) -> float:
     """Give (positive) or take (negative) balance from a user."""
     if amount > 0:
         await economy.credit(

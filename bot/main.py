@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from aiogram import Bot, Dispatcher  # noqa: E402
+import httpx  # noqa: E402
 
 from bot.app import app  # noqa: E402
 from bot.core.config import settings  # noqa: E402
@@ -99,6 +100,7 @@ async def main() -> None:
     tasks = [asyncio.create_task(server.serve(), name="web")]
     if settings.BOT_TOKEN:
         tasks.append(asyncio.create_task(start_bot(), name="bot"))
+    tasks.append(asyncio.create_task(_keepalive(), name="keepalive"))
 
     try:
         # The web server must stay up even if the Telegram side fails, so the
@@ -127,6 +129,29 @@ async def _supervise(task: asyncio.Task) -> None:
         raise
     except Exception as exc:  # pragma: no cover
         log.error("Background task %s crashed: %s", task.get_name(), exc)
+
+
+async def _keepalive() -> None:
+    """Hit our own health endpoint so the host never idles the container out.
+
+    Railway's free tier sleeps a service that sees no traffic, and the next
+    request then has to wait for the container to boot again — that is what
+    looked like "the bot lags".  Pinging ourselves every few minutes keeps
+    the process warm.
+    """
+    url = f"http://127.0.0.1:{settings.PORT}/api/health"
+    interval = max(60, settings.KEEPALIVE_SECONDS)
+    while True:
+        try:
+            await asyncio.sleep(interval)
+            async with httpx.AsyncClient(timeout=15) as client:
+                resp = await client.get(url)
+            if resp.status_code != 200:
+                log.warning("Keepalive got HTTP %s", resp.status_code)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # pragma: no cover
+            log.warning("Keepalive failed: %s", exc)
 
 
 if __name__ == "__main__":

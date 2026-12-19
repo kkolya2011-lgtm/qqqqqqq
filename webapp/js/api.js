@@ -61,6 +61,15 @@ const API = {
   adminDeleteDrop(id) { return this.request(`/api/admin/drops/${id}`, { method: 'DELETE' }); },
   adminSettings() { return this.request('/api/admin/settings'); },
   adminSetSetting(k, v) { return this.request('/api/admin/settings', { method: 'POST', body: { key: k, value: String(v) } }); },
+  adminDeposits()    { return this.request('/api/admin/deposits'); },
+  adminApproveDeposit(id) { return this.request(`/api/admin/deposits/${id}/approve`, { method: 'POST', body: { note: 'confirmed' } }); },
+  adminRejectDeposit(id)  { return this.request(`/api/admin/deposits/${id}/reject`, { method: 'POST', body: { note: 'rejected' } }); },
+
+  depositMethods()   { return this.request('/api/deposits/methods'); },
+  createDeposit(m, a) { return this.request('/api/deposits/create', { method: 'POST', body: { method: m, amount: a } }); },
+  depositInvoice(id)  { return this.request(`/api/deposits/${id}/invoice`, { method: 'POST' }); },
+  myDeposits()       { return this.request('/api/deposits'); },
+  qrUrl(payload)     { return `/api/deposits/qr?payload=${encodeURIComponent(payload)}`; },
 };
 
 /* ================= UI helpers ================= */

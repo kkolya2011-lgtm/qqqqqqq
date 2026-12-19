@@ -80,6 +80,39 @@
     <div class="cases-grid" id="casesGrid"></div>
   </section>
 
+  <!-- ============ DEPOSIT ============ -->
+  <section id="tab-deposit" class="tab-panel">
+    <div class="section-head"><h2>Пополнить баланс</h2></div>
+
+    <div class="dep-methods" id="depMethods"></div>
+
+    <div class="profile-box" id="depForm" style="display:none">
+      <h3 style="margin:0 0 12px;font-size:15px" id="depFormTitle">Сумма пополнения</h3>
+      <div class="profile-row" style="margin-bottom:10px">
+        <input type="number" id="depAmount" step="0.1" min="1" placeholder="Сумма в TON">
+        <span class="muted">TON</span>
+      </div>
+      <div class="muted" id="depRate" style="margin-bottom:12px"></div>
+      <button class="btn btn-primary" id="depSubmit" style="width:100%">ПОПОЛНИТЬ</button>
+    </div>
+
+    <div class="profile-box" id="depPay" style="display:none">
+      <h3 style="margin:0 0 12px;font-size:15px">Оплата</h3>
+      <div id="depQrWrap" style="display:none;text-align:center;margin-bottom:12px">
+        <img id="depQr" alt="QR-код для оплаты" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:8px">
+        <div class="muted" style="margin-top:8px">Отсканируйте в приложении банка</div>
+      </div>
+      <div id="depPayText" class="muted" style="line-height:1.6"></div>
+      <button class="btn btn-primary" id="depStarsBtn" style="width:100%;margin-top:12px;display:none">ОПЛАТИТЬ ЗВЁЗДАМИ</button>
+      <a class="btn btn-secondary" id="depLinkBtn" style="width:100%;margin-top:8px;display:none" target="_blank" rel="noopener">ОТКРЫТЬ ССЫЛКУ</a>
+    </div>
+
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">📜 История пополнений</h3>
+      <div class="history-list" id="depHistory"></div>
+    </div>
+  </section>
+
   <!-- ============ PROFILE ============ -->
   <section id="tab-profile" class="tab-panel">
     <div class="section-head"><h2>Профиль</h2></div>
@@ -132,6 +165,11 @@
       <h3>🗑 Говнодроп (пул бесплатного кейса)</h3>
       <div id="adminDrops" class="drops-list"></div>
       <button class="btn btn-secondary" id="adminAddDrop">+ Добавить дроп</button>
+    </div>
+
+    <div class="admin-sub">
+      <h3>💳 Пополнения</h3>
+      <div id="adminDeposits" class="drops-list"></div>
     </div>
 
     <div class="admin-sub">
@@ -206,6 +244,7 @@
 <script src="/webapp/js/cases.js"></script>
 <script src="/webapp/js/games.js"></script>
 <script src="/webapp/js/profile.js"></script>
+<script src="/webapp/js/deposit.js"></script>
 <script src="/webapp/js/admin.js"></script>
 <script src="/webapp/js/app.js"></script>
 </body>

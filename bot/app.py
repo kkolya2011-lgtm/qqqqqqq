@@ -6,11 +6,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiogram.types import LabeledPrice
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from bot.core.auth import validate_init_data
 from bot.core.config import BASE_DIR, settings
@@ -20,6 +22,7 @@ from bot.core.games import GAMES
 from bot.core.routes.config import router as config_router
 from bot.core.services import admin as admin_service
 from bot.core.services import cases as case_service
+from bot.core.services import deposits as deposit_service
 from bot.core.services import economy, fairness
 from bot.core.services import referral as referral_service
 
@@ -289,7 +292,7 @@ async def get_inventory(tg: dict = Depends(current_user)) -> dict:
 
 
 class WithdrawBody(BaseModel):
-    amount: int = Field(ge=1)
+    amount: float = Field(ge=0.01)
     destination: str = Field(min_length=4, max_length=128)
 
 
@@ -308,6 +311,179 @@ async def request_withdraw(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         await session.commit()
     return {"id": row.id, "status": row.status, "balance": user.balance}
+
+
+# --------------------------------------------------------------------------
+# Deposits (top-up)
+# --------------------------------------------------------------------------
+@app.get("/api/deposits/methods")
+async def deposit_methods(tg: dict = Depends(current_user)) -> dict:
+    """Available top-up methods, their rates and payment details."""
+    methods = []
+    for m in deposit_service.METHODS:
+        rate = {
+            deposit_service.METHOD_STARS: settings.STAR_RATE,
+            deposit_service.METHOD_GRAM: settings.GRAM_RATE,
+        }.get(m)
+        methods.append(
+            {
+                "id": m,
+                "title": deposit_service.METHOD_LABELS[m],
+                "rate_per_ton": rate,
+                "rate_per_ton_rub": settings.SBP_RUB_PER_TON,
+                "currency": {
+                    deposit_service.METHOD_STARS: "STAR",
+                    deposit_service.METHOD_GRAM: "GRAM",
+                    deposit_service.METHOD_SBP: "RUB",
+                    deposit_service.METHOD_TON: "TON",
+                }[m],
+                "bonus_percent": deposit_service._bonus_percent_for(m),
+                "min": settings.MIN_DEPOSIT,
+                "max": settings.MAX_DEPOSIT,
+            }
+        )
+    return {
+        "methods": methods,
+        "min": settings.MIN_DEPOSIT,
+        "max": settings.MAX_DEPOSIT,
+        "wallet": settings.WALLET,
+        "sbp": {
+            "phone": settings.SBP_PHONE,
+            "bank": settings.SBP_BANK,
+            "holder": settings.SBP_HOLDER,
+        },
+    }
+
+
+class DepositCreateBody(BaseModel):
+    method: str
+    amount: float = Field(gt=0)
+
+
+@app.post("/api/deposits/create")
+async def create_deposit(
+    body: DepositCreateBody, tg: dict = Depends(current_user)
+) -> dict:
+    """Create a pending top-up and return the payment instructions."""
+    user = await _load_user(tg)
+    async with SessionLocal() as session:
+        u = await economy.get_or_create_user(session, int(tg["id"]))
+        try:
+            q = deposit_service.quote(body.method, body.amount)
+            dep = await deposit_service.create_deposit(
+                session, u, body.method, body.amount
+            )
+        except deposit_service.DepositError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await session.commit()
+        instructions = deposit_service.payment_instructions(body.method, q)
+        return {
+            "id": dep.id,
+            "method": dep.method,
+            "amount_ton": dep.amount,
+            "paid_amount": q.paid_amount,
+            "currency": q.currency,
+            "bonus_ton": q.bonus_ton,
+            "status": dep.status,
+            "instructions": instructions,
+        }
+
+
+@app.post("/api/deposits/{deposit_id}/invoice")
+async def deposit_invoice(
+    deposit_id: int, tg: dict = Depends(current_user)
+) -> dict:
+    """Ask the bot to send a Telegram Stars invoice for this deposit.
+
+    The web app cannot open an invoice on its own — only the bot may send one
+    — so the client asks the server, the server talks to Telegram, and the
+    client then opens it with ``Telegram.WebApp.openInvoice``.
+    """
+    from aiogram import Bot
+
+    async with SessionLocal() as session:
+        dep = await deposit_service.get_deposit(session, deposit_id)
+        if dep is None:
+            raise HTTPException(status_code=404, detail="Пополнение не найдено")
+        if dep.method != deposit_service.METHOD_STARS:
+            raise HTTPException(status_code=400, detail="Это не оплата звёздами")
+        if dep.status == "credited":
+            raise HTTPException(status_code=400, detail="Пополнение уже зачислено")
+
+        q = deposit_service.quote(dep.method, dep.amount)
+        stars = int(q.paid_amount)
+
+    try:
+        async with Bot(token=settings.BOT_TOKEN) as bot:
+            await bot.send_invoice(
+                chat_id=int(tg["id"]),
+                title="Пополнение NoSaler Casino",
+                description=f"{fmt_ton(dep.amount)} TON за {stars} ⭐",
+                payload=str(dep.id),
+                currency="XTR",
+                prices=[LabeledPrice(label="Telegram Stars", amount=stars)],
+                provider_token="",
+                need_name=False,
+            )
+    except Exception as exc:
+        log.warning("send_invoice failed: %s", exc)
+        raise HTTPException(status_code=502, detail=f"Telegram не принял инвойс: {exc}") from exc
+
+    return {"invoice_sent": True, "deposit_id": dep.id, "stars": stars}
+
+
+@app.get("/api/deposits")
+async def my_deposits(tg: dict = Depends(current_user)) -> dict:
+    user = await _load_user(tg)
+    async with SessionLocal() as session:
+        u = await economy.get_or_create_user(session, int(tg["id"]))
+        rows = await deposit_service.list_deposits(session, u)
+    return {
+        "deposits": [
+            {
+                "id": d.id,
+                "method": d.method,
+                "method_title": deposit_service.METHOD_LABELS.get(d.method, d.method),
+                "amount": d.amount,
+                "paid_amount": d.paid_amount,
+                "currency": d.paid_currency,
+                "bonus": d.bonus,
+                "status": d.status,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            }
+            for d in rows
+        ]
+    }
+
+
+@app.get("/api/deposits/qr")
+async def deposit_qr(
+    payload: str = Query(min_length=4), tg: dict = Depends(current_user)
+) -> Response:
+    """Render the payment payload as a QR code (PNG)."""
+    png = _qr_png(payload)
+    if png is None:
+        raise HTTPException(status_code=500, detail="QR недоступен")
+    return Response(content=png, media_type="image/png")
+
+
+def _qr_png(payload: str) -> bytes | None:
+    """Render a QR code to PNG bytes, or None if segno is missing."""
+    try:
+        import segno
+    except ImportError:
+        log.warning("segno is not installed — QR codes are unavailable")
+        return None
+    import io
+
+    buf = io.BytesIO()
+    try:
+        qr = segno.make(payload, error="m")
+        qr.save(buf, kind="png", scale=6, border=2, dark="#0b1220", light="#ffffff")
+    except Exception as exc:  # pragma: no cover
+        log.warning("QR render failed: %s", exc)
+        return None
+    return buf.getvalue()
 
 
 # --------------------------------------------------------------------------
@@ -492,7 +668,7 @@ async def admin_user_detail(user_id: int, tg: dict = Depends(admin_user)) -> dic
 
 
 class BalanceBody(BaseModel):
-    amount: int
+    amount: float
     note: str = "admin balance change"
 
 
@@ -649,11 +825,96 @@ async def admin_delete_drop(drop_id: int, tg: dict = Depends(admin_user)) -> dic
 
 @app.get("/api/admin/settings")
 async def admin_get_settings(tg: dict = Depends(admin_user)) -> dict:
+    """Current settings.
+
+    Values stored in the database win; anything the admin has never touched
+    falls back to the configured default so the panel is never blank.
+    """
+    defaults = {
+        "house_edge": str(settings.HOUSE_EDGE),
+        "min_bet": str(settings.MIN_BET),
+        "max_bet": str(settings.MAX_BET),
+        "free_case_cooldown_hours": str(settings.FREE_CASE_COOLDOWN_HOURS),
+    }
     async with SessionLocal() as session:
         out = {}
-        for key in ("house_edge", "min_bet", "max_bet", "free_case_cooldown_hours"):
-            out[key] = await admin_service.get_setting(session, key, "")
+        for key, fallback in defaults.items():
+            stored = await admin_service.get_setting(session, key, "")
+            out[key] = stored if stored != "" else fallback
         return out
+
+
+# --------------------------------------------------------------------------
+# Admin: deposits
+# --------------------------------------------------------------------------
+@app.get("/api/admin/deposits")
+async def admin_list_deposits(
+    status: str | None = None, tg: dict = Depends(admin_user)
+) -> dict:
+    async with SessionLocal() as session:
+        rows = await deposit_service.list_deposits(session, None, status)
+        users = {
+            u.id: u
+            for u in await session.scalars(
+                select(User).where(
+                    User.id.in_([d.user_id for d in rows] or [0])
+                )
+            )
+        }
+    return {
+        "deposits": [
+            {
+                "id": d.id,
+                "user_id": d.user_id,
+                "telegram_id": getattr(users.get(d.user_id), "telegram_id", None),
+                "username": getattr(users.get(d.user_id), "username", None),
+                "method": d.method,
+                "method_title": deposit_service.METHOD_LABELS.get(d.method, d.method),
+                "amount": d.amount,
+                "paid_amount": d.paid_amount,
+                "currency": d.paid_currency,
+                "bonus": d.bonus,
+                "status": d.status,
+                "admin_note": d.admin_note,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            }
+            for d in rows
+        ]
+    }
+
+
+class DepositActionBody(BaseModel):
+    note: str = ""
+
+
+@app.post("/api/admin/deposits/{deposit_id}/approve")
+async def admin_approve_deposit(
+    deposit_id: int, body: DepositActionBody, tg: dict = Depends(admin_user)
+) -> dict:
+    """Confirm a manual top-up and credit the balance."""
+    async with SessionLocal() as session:
+        dep = await deposit_service.get_deposit(session, deposit_id)
+        if dep is None:
+            raise HTTPException(status_code=404, detail="Пополнение не найдено")
+        try:
+            dep = await deposit_service.credit_deposit(session, dep, body.note)
+        except deposit_service.DepositError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await session.commit()
+        return {"id": dep.id, "status": dep.status, "amount": dep.amount}
+
+
+@app.post("/api/admin/deposits/{deposit_id}/reject")
+async def admin_reject_deposit(
+    deposit_id: int, body: DepositActionBody, tg: dict = Depends(admin_user)
+) -> dict:
+    async with SessionLocal() as session:
+        dep = await deposit_service.get_deposit(session, deposit_id)
+        if dep is None:
+            raise HTTPException(status_code=404, detail="Пополнение не найдено")
+        dep = await deposit_service.reject_deposit(session, dep, body.note)
+        await session.commit()
+        return {"id": dep.id, "status": dep.status}
 
 
 class SettingBody(BaseModel):

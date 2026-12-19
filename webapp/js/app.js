@@ -28,6 +28,7 @@ const App = {
       Cases.load(),
       Games.load(),
       Profile.load(),
+      Deposit.load(),
     ]);
 
     if (this.user.is_admin) {
@@ -76,6 +77,7 @@ const App = {
         document.querySelectorAll(`[data-tab="${name}"]`).forEach(t => t.classList.add('active'));
 
         if (name === 'profile') Profile.load();
+        if (name === 'deposit') Deposit.load();
         if (name === 'admin') Admin.load();
       };
     });
@@ -115,6 +117,9 @@ const App = {
       if (Admin.editing && Admin.editing.type === 'drop') Admin.saveDrop();
       else Admin.saveCase();
     };
+
+    // deposit
+    document.getElementById('depSubmit').onclick = () => Deposit.submit();
 
     // haptics
     if (tg) {

@@ -9,7 +9,10 @@ from aiogram.types import (
     BotCommand,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    LabeledPrice,
     Message,
+    PreCheckoutQuery,
+    SuccessfulPayment,
     WebAppInfo,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -20,6 +23,7 @@ from bot.core.db.session import SessionLocal
 from bot.core.games import GAMES
 from bot.core.services import admin as admin_service
 from bot.core.services import cases as case_service
+from bot.core.services import deposits as deposit_service
 from bot.core.services import economy
 from bot.core.services import referral as referral_service
 
@@ -261,6 +265,7 @@ async def set_bot_commands(bot: Bot) -> None:
         [
             BotCommand(command="start", description="Открыть казино"),
             BotCommand(command="balance", description="Баланс"),
+            BotCommand(command="deposit", description="Пополнить баланс"),
             BotCommand(command="cases", description="Кейсы"),
             BotCommand(command="games", description="Игры"),
             BotCommand(command="referral", description="Реферальная ссылка"),
@@ -268,3 +273,101 @@ async def set_bot_commands(bot: Bot) -> None:
             BotCommand(command="admin", description="Админ-панель"),
         ]
     )
+
+
+# --------------------------------------------------------------------------
+# Deposits: Telegram Stars invoice
+# --------------------------------------------------------------------------
+@router.message(Command("deposit", "пополнить", "депозит"))
+async def cmd_deposit(message: Message) -> None:
+    """ /deposit [amount] — top up the balance. """
+    parts = (message.text or "").split()
+    amount = 10.0
+    if len(parts) > 1:
+        try:
+            amount = float(parts[1].replace(",", "."))
+        except ValueError:
+            amount = 10.0
+
+    try:
+        q = deposit_service.quote(deposit_service.METHOD_STARS, amount)
+    except deposit_service.DepositError as exc:
+        await message.answer(f"❌ {exc}")
+        return
+
+    lines = [
+        "💳 <b>Пополнение баланса</b>",
+        "",
+        f"⭐ <b>Telegram Stars</b> — {int(q.paid_amount)} ⭐ = {fmt_ton(q.amount_ton)} TON",
+        f"💠 <b>Telegram Gram</b> — {int(q.amount_ton / settings.GRAM_RATE)} 💠 = {fmt_ton(q.amount_ton)} TON",
+        f"🏦 <b>СБП</b> — {int(q.amount_ton * settings.SBP_RUB_PER_TON)} ₽ = {fmt_ton(q.amount_ton)} TON",
+        f"🪙 <b>TON</b> — кошелёк <code>{settings.WALLET}</code>",
+        "",
+        "Пополнить можно в веб-приложении — вкладка «Пополнить».",
+    ]
+    await message.answer(
+        "\n".join(lines),
+        reply_markup=_webapp_kb("💳 Пополнить"),
+        parse_mode="HTML",
+    )
+
+
+@router.pre_checkout_query()
+async def on_pre_checkout(query: PreCheckoutQuery) -> None:
+    """Telegram asks whether the payment may go through.
+
+    The amount is checked against the deposit row created in the web app, so
+    a tampered invoice can never credit more than it paid for.
+    """
+    from bot.core.db.models import Deposit
+
+    try:
+        deposit_id = int(query.invoice_payload)
+    except (TypeError, ValueError):
+        await query.answer(ok=False, error_message="Некорректный платёж")
+        return
+
+    async with SessionLocal() as session:
+        dep = await session.get(Deposit, deposit_id)
+        if dep is None:
+            await query.answer(ok=False, error_message="Пополнение не найдено")
+            return
+        if dep.status == "credited":
+            await query.answer(ok=True)
+            return
+        expected_stars = int(
+            deposit_service.quote(dep.method, dep.amount).paid_amount
+        )
+        if query.currency == "XTR" and query.total_amount != expected_stars:
+            await query.answer(ok=False, error_message="Сумма не совпадает")
+            return
+
+    await query.answer(ok=True)
+
+
+@router.message(F.successful_payment)
+async def on_successful_payment(message: Message, payment: SuccessfulPayment) -> None:
+    """Credit the balance once Telegram confirms the Stars payment."""
+    from bot.core.db.models import Deposit
+
+    try:
+        deposit_id = int(payment.invoice_payload)
+    except (TypeError, ValueError):
+        return
+
+    async with SessionLocal() as session:
+        dep = await session.get(Deposit, deposit_id)
+        if dep is None:
+            return
+        if dep.status != "credited":
+            await deposit_service.credit_deposit(session, dep, "Telegram Stars")
+            await session.commit()
+        user = await economy.get_or_create_user(
+            session, message.from_user.id, message.from_user.username
+        )
+        await message.answer(
+            f"✅ <b>Пополнение зачислено!</b>\n"
+            f"Начислено: <b>{fmt_ton(dep.amount + (dep.bonus or 0))} TON</b>\n"
+            f"Баланс: <b>{fmt_ton(user.balance)} TON</b>",
+            parse_mode="HTML",
+        )

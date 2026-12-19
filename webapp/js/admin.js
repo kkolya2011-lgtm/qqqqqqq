@@ -2,10 +2,17 @@
 const Admin = {
   editing: null,
 
+  // TON amounts are fractional, so keep up to 4 decimals
+  num(v, fallback = 0) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.round(n * 10000) / 10000 : fallback;
+  },
+
   async load() {
     await this.loadStats();
     await this.loadCases();
     await this.loadDrops();
+    await this.loadDeposits();
     await this.loadSettings();
   },
 
@@ -99,8 +106,9 @@ const Admin = {
       if (act === 'give' || act === 'take') {
         const raw = prompt(act === 'give' ? 'Сколько TON начислить?' : 'Сколько TON списать?');
         if (raw === null) return;
-        const amount = Math.floor(Number(raw));
-        if (!amount || amount <= 0) { toast('Некорректная сумма', 'error'); return; }
+        // TON amounts are fractional, so keep up to 4 decimals
+        const amount = Math.round(Number(raw) * 10000) / 10000;
+        if (!Number.isFinite(amount) || amount <= 0) { toast('Некорректная сумма', 'error'); return; }
         await API.adminBalance(userId, act === 'give' ? amount : -amount);
         toast(act === 'give' ? `Начислено ${amount} TON` : `Списано ${amount} TON`, 'ok');
       } else if (act === 'ban') {
@@ -324,8 +332,61 @@ const Admin = {
     }
   },
 
+  async loadDeposits() {
+    const box = document.getElementById('adminDeposits');
+    if (!box) return;
+    try {
+      const d = await API.adminDeposits();
+      const rows = d.deposits || [];
+      if (!rows.length) {
+        box.innerHTML = '<div class="muted">Пока пусто</div>';
+        return;
+      }
+      box.innerHTML = rows.map(r => {
+        const paid = r.currency === 'RUB' ? `${fmt(r.paid_amount)} ₽`
+          : r.currency === 'STAR' ? `${fmt(r.paid_amount)} ⭐`
+          : r.currency === 'GRAM' ? `${fmt(r.paid_amount)} 💠`
+          : `${fmt(r.paid_amount)} TON`;
+        const cls = r.status === 'credited' ? 'ok' : (r.status === 'rejected' ? 'bad' : 'wait');
+        const statusText = { pending: '⏳ ожидает', credited: '✅ зачислено', rejected: '❌ отклонено' }[r.status] || r.status;
+        const actions = r.status === 'pending' ? `
+          <button class="btn btn-primary btn-sm" data-depok="${r.id}">Зачислить</button>
+          <button class="btn btn-secondary btn-sm" data-depno="${r.id}">Отклонить</button>` : '';
+        return `<div class="user-row">
+          <div class="user-info">
+            <div class="user-name">${esc(r.method_title)} · ${fmt(r.amount)} TON</div>
+            <div class="user-sub">${esc(paid)} · ID ${r.telegram_id ?? '—'} ${r.username ? '@' + esc(r.username) : ''}</div>
+          </div>
+          <div class="user-actions">
+            <span class="hist-status ${cls}">${statusText}</span>
+            ${actions}
+          </div>
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-depok]').forEach(b => {
+        b.onclick = async () => {
+          try {
+            await API.adminApproveDeposit(b.dataset.depok);
+            toast('Пополнение зачислено', 'ok');
+            this.loadDeposits();
+          } catch (err) { toast(err.message || 'Ошибка', 'error'); }
+        };
+      });
+      box.querySelectorAll('[data-depno]').forEach(b => {
+        b.onclick = async () => {
+          try {
+            await API.adminRejectDeposit(b.dataset.depno);
+            toast('Пополнение отклонено', 'ok');
+            this.loadDeposits();
+          } catch (err) { toast(err.message || 'Ошибка', 'error'); }
+        };
+      });
+    } catch (err) {
+      box.innerHTML = '<div class="muted">Не удалось загрузить</div>';
+    }
+  },
+
   async loadSettings() {
-    const box = document.getElementById('adminSettings');
     try {
       const s = await API.adminSettings();
       const defs = [
