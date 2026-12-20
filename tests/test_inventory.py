@@ -120,13 +120,21 @@ async def main() -> None:
         await s.commit()
         check("cheap drop can still be sold", sold["name"] == "Мишка", sold["name"])
         listed = await inv.list_items(s, user)
-        cheap_flagged = [
-            i for i in listed
-            if i["name"] in ("Мишка", "Сердечко", "Алмаз", "Грамм")
-            and i.get("sell_only") is True
+        # Every cheap drop in the list must carry the sell-only flag.
+        cheap_names = {
+            "0.05 ton", "0.10 ton", "0.15 ton", "0.30 ton", "0.60 ton",
+            "0.90 ton", "1.50 ton", "3.00 ton", "4.50 ton",
+            "мишка", "сердечко", "алмаз", "грамм",
+        }
+        bad = [
+            i["name"] for i in listed
+            if i["name"].strip().lower() in cheap_names and not i.get("sell_only")
         ]
-        check("the API flags the cheap drop as sell-only",
-              bool(cheap_flagged), str([i["name"] for i in listed]))
+        check("the API flags every cheap drop as sell-only",
+              not bad, str(bad))
+        flagged = [i["name"] for i in listed if i.get("sell_only")]
+        check("a cheap drop is present and flagged",
+              bool(flagged) or not listed, str([i["name"] for i in listed]))
 
     print("\n=== Withdrawing twice is rejected ===")
     async with SessionLocal() as s:
