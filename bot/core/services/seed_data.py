@@ -12,11 +12,16 @@ Design notes
 
 Chance layout for every case (sums to 100 %):
 
-    normal drop      75-82 %
-    good drop         9-15 %
-    rare drop         4-6  %
-    top drop          1-3  %
-    jackpot          0-1   %
+    normal drop      62-70 %   coins and the cheap NFT
+    good drop        18-24 %   the mid tiers
+    rare drop         5-8  %   the expensive NFT
+    top drop          1-3  %   the trophy
+    jackpot          0.3-0.5 %
+
+The "урезанный дроп" design: the top prizes are deliberately thin so a case
+never pays for itself on average, but every case keeps a small, real chance
+of a genuinely big NFT — that thin slice is what makes the case worth
+opening.
 """
 
 # --- NFT images (cached locally under /webapp/img) -------------------------
@@ -74,12 +79,12 @@ DEFAULT_CASES = [
         "sort_order": 0,
         "items": [
             # сумма шансов = 100 %
-            _tier(50.0, "0.10 TON", IMG_TON, 0.10, "🪙"),
-            _tier(25.0, "0.15 TON", IMG_TON, 0.15, "🪙"),
-            _tier(15.0, "Мишка", IMG_GRAM, 0.30, "🧸"),
-            _tier(9.0, "Сердечко", IMG_HEART, 0.50, "💚"),
-            _tier(1.0, "Алмаз", IMG_RING, 2.00, "💍"),
-            _tier(0.0, "NFT", IMG_SHARD, 10.00, "🌌"),
+            _tier(64.0, "0.10 TON", IMG_TON, 0.10, "🪙"),
+            _tier(22.0, "0.15 TON", IMG_TON, 0.15, "🪙"),
+            _tier(9.0, "Мишка", IMG_GRAM, 0.30, "🧸"),
+            _tier(4.0, "Сердечко", IMG_HEART, 0.50, "💚"),
+            _tier(0.7, "Алмаз", IMG_RING, 2.00, "💍"),
+            _tier(0.3, "NFT", IMG_SHARD, 10.00, "🌌"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -96,12 +101,12 @@ DEFAULT_CASES = [
         "image": IMG_CASE_1,
         "sort_order": 1,
         "items": [
-            _tier(45.0, "0.30 TON", IMG_TON, 0.30, "🪙"),
-            _tier(30.0, "Мишка", IMG_GRAM, 0.60, "🧸"),
-            _tier(15.0, "Сердечко", IMG_HEART, 0.90, "💚"),
-            _tier(6.0, "Грамм", IMG_BEAR, 1.40, "💠"),
-            _tier(3.0, "Lol Pop", IMG_POP, 3.00, "🍭"),
-            _tier(1.0, "Алмаз", IMG_RING, 8.00, "💍"),
+            _tier(64.0, "0.30 TON", IMG_TON, 0.30, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 0.60, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 0.90, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 1.40, "💠"),
+            _tier(0.7, "Lol Pop", IMG_POP, 3.00, "🍭"),
+            _tier(0.3, "Алмаз", IMG_RING, 8.00, "💍"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -118,12 +123,12 @@ DEFAULT_CASES = [
         "image": IMG_CASE_2,
         "sort_order": 2,
         "items": [
-            _tier(45.0, "0.60 TON", IMG_TON, 0.60, "🪙"),
-            _tier(30.0, "Мишка", IMG_GRAM, 1.10, "🧸"),
-            _tier(15.0, "Сердечко", IMG_HEART, 1.60, "💚"),
-            _tier(6.0, "Грамм", IMG_BEAR, 2.60, "💠"),
-            _tier(3.0, "Easter Egg", IMG_EGG, 5.00, "🥚"),
-            _tier(1.0, "Алмаз", IMG_RING, 14.00, "💍"),
+            _tier(64.0, "0.60 TON", IMG_TON, 0.60, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 1.10, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 1.60, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 2.60, "💠"),
+            _tier(0.7, "Easter Egg", IMG_EGG, 5.00, "🥚"),
+            _tier(0.3, "Алмаз", IMG_RING, 14.00, "💍"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -140,12 +145,12 @@ DEFAULT_CASES = [
         "image": IMG_CASE_3,
         "sort_order": 3,
         "items": [
-            _tier(45.0, "0.90 TON", IMG_TON, 0.90, "🪙"),
-            _tier(30.0, "Мишка", IMG_GRAM, 1.60, "🧸"),
-            _tier(15.0, "Сердечко", IMG_HEART, 2.30, "💚"),
-            _tier(6.0, "Грамм", IMG_BEAR, 3.60, "💠"),
-            _tier(3.0, "Топ-Шляпа", IMG_HAT, 7.00, "🎩"),
-            _tier(1.0, "Алмаз", IMG_RING, 20.00, "💍"),
+            _tier(64.0, "0.90 TON", IMG_TON, 0.90, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 1.60, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 2.30, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 3.60, "💠"),
+            _tier(0.7, "Топ-Шляпа", IMG_HAT, 7.00, "🎩"),
+            _tier(0.3, "Алмаз", IMG_RING, 20.00, "💍"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -153,7 +158,7 @@ DEFAULT_CASES = [
         "slug": "case-5",
         "name": "Кейс 5 TON",
         "description": (
-            "Кейс за 5 TON. Большой шанс на хороший дроп — тут уже настоящий "
+            "Кейс за 5 TON. Большой шанс на хороший дроп — тут уже настоящая "
             "лунная змея, а астральный осколок на грани фантастики."
         ),
         "price": 5,
@@ -162,12 +167,12 @@ DEFAULT_CASES = [
         "image": IMG_CASE_5,
         "sort_order": 4,
         "items": [
-            _tier(45.0, "1.50 TON", IMG_TON, 1.50, "🪙"),
-            _tier(30.0, "Мишка", IMG_GRAM, 2.50, "🧸"),
-            _tier(15.0, "Сердечко", IMG_HEART, 3.60, "💚"),
-            _tier(6.0, "Грамм", IMG_BEAR, 5.50, "💠"),
-            _tier(3.0, "Лунная змея", IMG_SNAKE, 12.00, "🐍"),
-            _tier(1.0, "Астральный осколок", IMG_SHARD, 40.00, "🌌"),
+            _tier(64.0, "1.50 TON", IMG_TON, 1.50, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 2.50, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 3.60, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 5.50, "💠"),
+            _tier(0.7, "Лунная змея", IMG_SNAKE, 12.00, "🐍"),
+            _tier(0.3, "Астральный осколок", IMG_SHARD, 40.00, "🌌"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -184,12 +189,12 @@ DEFAULT_CASES = [
         "image": IMG_CASE_10,
         "sort_order": 5,
         "items": [
-            _tier(45.0, "3.00 TON", IMG_TON, 3.00, "🪙"),
-            _tier(30.0, "Мишка", IMG_GRAM, 5.00, "🧸"),
-            _tier(15.0, "Сердечко", IMG_HEART, 7.00, "💚"),
-            _tier(6.0, "Грамм", IMG_BEAR, 11.00, "💠"),
-            _tier(3.0, "Испуганный котик", IMG_CAT, 25.00, "🐱"),
-            _tier(1.0, "Лампа-джинн", IMG_LAMP, 90.00, "🪔"),
+            _tier(64.0, "3.00 TON", IMG_TON, 3.00, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 5.00, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 7.00, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 11.00, "💠"),
+            _tier(0.7, "Испуганный котик", IMG_CAT, 25.00, "🐱"),
+            _tier(0.3, "Лампа-джинн", IMG_LAMP, 90.00, "🪔"),
         ],
     },
     # ------------------------------------------------------------------ #
@@ -197,7 +202,7 @@ DEFAULT_CASES = [
         "slug": "case-15",
         "name": "Легендарный кейс",
         "description": (
-            "Кейс за 15 TON. Шансы на нормальный дроп урезаны до нуля — "
+            "Кейс за 15 TON. Шансы на крупный дроп урезаны до самого края — "
             "здесь почти всегда мишка и монеты, а топ выпадает от сих пор."
         ),
         "price": 15,
@@ -206,26 +211,27 @@ DEFAULT_CASES = [
         "image": IMG_CASE_15,
         "sort_order": 6,
         "items": [
-            # шансы на хороший дроп срезаны: 82 % мишка + монеты
-            _tier(50.0, "4.50 TON", IMG_TON, 4.50, "🪙"),
-            _tier(32.0, "Мишка", IMG_GRAM, 6.00, "🧸"),
-            _tier(12.0, "Сердечко", IMG_HEART, 8.00, "💚"),
-            _tier(5.0, "Грамм", IMG_BEAR, 12.00, "💠"),
-            _tier(1.0, "Мороженое", IMG_ICE, 30.00, "🍦"),
-            _tier(0.0, "Астральный осколок", IMG_SHARD, 150.00, "🌌"),
+            # крупный дроп урезан: 86 % мишка + монеты
+            _tier(64.0, "4.50 TON", IMG_TON, 4.50, "🪙"),
+            _tier(22.0, "Мишка", IMG_GRAM, 6.00, "🧸"),
+            _tier(9.0, "Сердечко", IMG_HEART, 8.00, "💚"),
+            _tier(4.0, "Грамм", IMG_BEAR, 12.00, "💠"),
+            _tier(0.7, "Мороженое", IMG_ICE, 30.00, "🍦"),
+            _tier(0.3, "Астральный осколок", IMG_SHARD, 150.00, "🌌"),
         ],
     },
 ]
 
 # Global drop pool for the free case / admin drop editor.
-# Same idea: the cheap normal drop takes almost all the probability.
+# Same idea: the cheap normal drop takes almost all the probability and the
+# top prizes are a thin slice.
 DEFAULT_DROPS = [
-    {"name": "0.05 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.05, "chance": 30.0, "tier": "trash"},
-    {"name": "0.10 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.10, "chance": 25.0, "tier": "trash"},
-    {"name": "0.15 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.15, "chance": 20.0, "tier": "trash"},
-    {"name": "Мишка", "emoji": "🧸", "image": IMG_GRAM, "value": 0.30, "chance": 15.0, "tier": "common"},
-    {"name": "Сердечко", "emoji": "💚", "image": IMG_HEART, "value": 0.50, "chance": 9.0, "tier": "common"},
-    {"name": "Грамм", "emoji": "💠", "image": IMG_BEAR, "value": 1.00, "chance": 0.8, "tier": "rare"},
+    {"name": "0.05 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.05, "chance": 34.0, "tier": "trash"},
+    {"name": "0.10 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.10, "chance": 28.0, "tier": "trash"},
+    {"name": "0.15 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.15, "chance": 24.0, "tier": "trash"},
+    {"name": "Мишка", "emoji": "🧸", "image": IMG_GRAM, "value": 0.30, "chance": 9.0, "tier": "common"},
+    {"name": "Сердечко", "emoji": "💚", "image": IMG_HEART, "value": 0.50, "chance": 4.0, "tier": "common"},
+    {"name": "Грамм", "emoji": "💠", "image": IMG_BEAR, "value": 1.00, "chance": 0.7, "tier": "rare"},
     {"name": "Алмаз", "emoji": "💍", "image": IMG_RING, "value": 3.00, "chance": 0.2, "tier": "epic"},
-    {"name": "NFT", "emoji": "🌌", "image": IMG_SHARD, "value": 15.00, "chance": 0.0, "tier": "legend"},
+    {"name": "NFT", "emoji": "🌌", "image": IMG_SHARD, "value": 15.00, "chance": 0.1, "tier": "legend"},
 ]

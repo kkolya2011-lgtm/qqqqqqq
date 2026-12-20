@@ -199,6 +199,79 @@ def cover_upgrader() -> Image.Image:
     return img
 
 
+def cover_plinko() -> Image.Image:
+    img = _base()
+    d = ImageDraw.Draw(img)
+    cx = W / 2
+    # a triangle of pegs
+    for r in range(6):
+        count = r + 2
+        for c in range(count):
+            px = cx - 120 + c * (240 / (count + 1))
+            py = 40 + r * 26
+            d.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(90, 110, 160))
+    # the ball
+    d.ellipse([cx - 12, 34, cx + 12, 58], fill=GOLD)
+    # the slots
+    for i in range(7):
+        x0 = cx - 150 + i * 43
+        col = GOLD if i in (0, 6) else (GREEN if i in (2, 4) else (40, 55, 92))
+        d.rounded_rectangle([x0 + 3, 200, x0 + 38, 236], radius=5, fill=col)
+    return img
+
+
+def cover_darts() -> Image.Image:
+    img = _base()
+    d = ImageDraw.Draw(img)
+    cx, cy = W / 2, 118
+    for r, col in ((104, (26, 34, 56)), (62, (40, 20, 26)), (30, (150, 30, 40)), (10, GOLD)):
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col, outline=(70, 90, 140), width=2)
+    # the dart
+    d.line([(cx + 90, cy - 80), (cx + 6, cy - 4)], fill=(226, 232, 240), width=4)
+    d.polygon([(cx + 8, cy - 6), (cx - 12, cy - 2), (cx + 2, cy - 18)], fill=(239, 68, 68))
+    return img
+
+
+def cover_wheel() -> Image.Image:
+    img = _base()
+    d = ImageDraw.Draw(img)
+    cx, cy = W / 2, 128
+    r = 92
+    colors = [
+        (31, 41, 55), (6, 95, 70), (30, 64, 175), (161, 98, 7),
+        (194, 65, 12), (185, 28, 28), (107, 33, 168), (14, 116, 144),
+    ]
+    for i, col in enumerate(colors):
+        a0 = math.radians(i * 45 - 90)
+        a1 = math.radians((i + 1) * 45 - 90)
+        d.pieslice([cx - r, cy - r, cx + r, cy + r], i * 45, (i + 1) * 45, fill=col,
+                   outline=(12, 18, 32), width=2)
+    d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=(30, 41, 59), outline=(100, 116, 139), width=2)
+    d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=(34, 211, 238))
+    # the pointer
+    d.polygon([(cx, cy - r - 16), (cx - 11, cy - r - 34), (cx + 11, cy - r - 34)], fill=(248, 250, 252))
+    return img
+
+
+def cover_rps() -> Image.Image:
+    img = _base()
+    d = ImageDraw.Draw(img)
+    cy = 126
+    # rock
+    d.ellipse([70, cy - 46, 160, cy + 44], fill=(100, 116, 139))
+    d.ellipse([92, cy - 60, 140, cy - 16], fill=(130, 148, 170))
+    # scissors
+    d.line([(250, cy - 50), (300, cy + 40)], fill=(203, 213, 225), width=11)
+    d.line([(320, cy - 50), (270, cy + 40)], fill=(203, 213, 225), width=11)
+    d.ellipse([238, cy + 26, 268, cy + 56], fill=(226, 232, 240))
+    d.ellipse([300, cy + 26, 330, cy + 56], fill=(226, 232, 240))
+    # paper
+    d.rounded_rectangle([358, cy - 52, 452, cy + 44], radius=8, fill=(240, 240, 245))
+    for i in range(3):
+        d.line([(374, cy - 26 + i * 22), (436, cy - 26 + i * 22)], fill=(160, 170, 185), width=4)
+    return img
+
+
 COVERS = {
     "game-shells.png": cover_shells,
     "game-crane.png": cover_crane,
@@ -206,6 +279,10 @@ COVERS = {
     "game-rocket.png": cover_rocket,
     "game-mines.png": cover_mines,
     "game-upgrader.png": cover_upgrader,
+    "game-plinko.png": cover_plinko,
+    "game-darts.png": cover_darts,
+    "game-wheel.png": cover_wheel,
+    "game-rps.png": cover_rps,
 }
 
 

@@ -19,6 +19,10 @@ const GAMES = [
   ['rocket', 'rocketMult'],
   ['mines', 'minesGrid'],
   ['upgrader', 'upTarget'],
+  ['plinko', 'plinkoBoard'],
+  ['darts', 'dartsBoard'],
+  ['wheel', 'wheelSvg'],
+  ['rps', 'rpsChoices'],
 ];
 
 const results = {};

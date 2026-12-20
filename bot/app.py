@@ -18,7 +18,7 @@ from bot.core.auth import validate_init_data
 from bot.core.config import BASE_DIR, settings
 from bot.core.db.models import Case, TxType, User
 from bot.core.db.session import SessionLocal, init_db
-from bot.core.games import GAMES
+from bot.core.games import GAMES, plinko
 from bot.core.routes.config import router as config_router
 from bot.core.services import admin as admin_service
 from bot.core.services import cases as case_service
@@ -607,6 +607,7 @@ class BetBody(BaseModel):
     mines: int | None = None
     kind: str | None = None
     value: int | None = None
+    rows: int | None = None
 
 
 @app.post("/api/games/start")
@@ -639,6 +640,18 @@ async def game_start(body: BetBody, tg: dict = Depends(current_user)) -> dict:
             elif body.game == "upgrader":
                 result = await mod.start(
                     session, u, body.bet, body.target or 2.0
+                )
+            elif body.game == "plinko":
+                result = await mod.play(
+                    session, u, body.bet, body.rows or plinko.DEFAULT_ROWS
+                )
+            elif body.game == "darts":
+                result = await mod.play(session, u, body.bet)
+            elif body.game == "wheel":
+                result = await mod.play(session, u, body.bet)
+            elif body.game == "rps":
+                result = await mod.play(
+                    session, u, body.bet, body.kind or "rock"
                 )
             else:
                 raise HTTPException(status_code=400, detail="unsupported action")

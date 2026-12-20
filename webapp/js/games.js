@@ -6,6 +6,10 @@ const GAME_IMG = {
   rocket: '/webapp/img/game-rocket.png',
   mines: '/webapp/img/game-mines.png',
   upgrader: '/webapp/img/game-upgrader.png',
+  plinko: '/webapp/img/game-plinko.png',
+  darts: '/webapp/img/game-darts.png',
+  wheel: '/webapp/img/game-wheel.png',
+  rps: '/webapp/img/game-rps.png',
 };
 
 const PRIZE_IMG = {
@@ -72,6 +76,10 @@ const Games = {
       rocket: () => this.buildRocket(),
       mines: () => this.buildMines(),
       upgrader: () => this.buildUpgrader(),
+      plinko: () => this.buildPlinko(),
+      darts: () => this.buildDarts(),
+      wheel: () => this.buildWheel(),
+      rps: () => this.buildRps(),
     };
     stage.innerHTML = '';
     (builders[this.active] || (() => ''))();
@@ -161,7 +169,7 @@ const Games = {
         shells.forEach(s => s.classList.add('revealed'));
         await new Promise(r => setTimeout(r, 400));
         shells[reveal.ball].classList.add('has-ball');
-        shells[reveal.ball].innerHTML = '🔴';
+        shells[reveal.ball].innerHTML = '<span class="ball">🔴</span>';
 
         App.updateBalance(reveal.balance);
         Win.show({
@@ -244,6 +252,13 @@ const Games = {
           await new Promise(r => setTimeout(r, 500));
           try {
             const res = await API.action('crane', 'stop', { round_id: 0, value: (stopX - 10) / 80 });
+            // Light up the prize the claw landed on.
+            const imgs = [...document.querySelectorAll('.crane-prizes img')];
+            if (imgs.length) {
+              const idx = Math.min(imgs.length - 1,
+                Math.max(0, Math.round(((stopX - 10) / 80) * (imgs.length - 1))));
+              imgs[idx].classList.add('grabbed');
+            }
             App.updateBalance(res.balance);
             Win.show({
               name: `Кран x${res.multiplier}`,
@@ -346,42 +361,94 @@ const Games = {
     const stage = document.getElementById('gameStage');
     stage.innerHTML = `
       ${this._betBlock()}
-      <div class="rocket-stage">
-        <div class="rocket-mult" id="rocketMult">x1.00</div>
-        <div class="rocket-emoji" id="rocketEmoji">🚀</div>
-        <div class="crash-bar-bg">
-          <div class="crash-bar-fill" id="rocketMeter" style="width:0%"></div>
-          <div class="crash-ship" id="rocketShip" style="left:0%">🚀</div>
+      <div class="rocket-stage" id="rocketStage">
+        <div class="rocket-sky" id="rocketSky"></div>
+        <div class="rocket-hill"></div>
+        <div class="rocket-trail" id="rocketTrail"></div>
+        <div class="rocket-ship" id="rocketShip">
+          <div class="rocket-flame"></div>
+          <svg viewBox="0 0 60 110" class="rocket-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="rkBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e2e8f0"/>
+                <stop offset="45%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+            </defs>
+            <path d="M30 4 C44 20 44 66 30 88 C16 66 16 20 30 4 Z" fill="url(#rkBody)"/>
+            <circle cx="30" cy="34" r="9" fill="#38bdf8" stroke="#0ea5e9" stroke-width="3"/>
+            <circle cx="30" cy="34" r="4.5" fill="#bae6fd"/>
+            <path d="M12 60 L4 84 L20 74 Z" fill="#ef4444"/>
+            <path d="M48 60 L56 84 L40 74 Z" fill="#ef4444"/>
+            <rect x="22" y="78" width="16" height="8" rx="3" fill="#64748b"/>
+          </svg>
         </div>
+        <div class="rocket-mult" id="rocketMult">x1.00</div>
+        <div class="rocket-hud">
+          <span class="rocket-hud-label">Ставка</span>
+          <span class="rocket-hud-value" id="rocketBet">—</span>
+        </div>
+        <div class="rocket-meter-wrap">
+          <div class="rocket-meter" id="rocketMeter" style="width:0%"></div>
+          <div class="rocket-ticks" id="rocketTicks"></div>
+        </div>
+        <div class="rocket-explosion" id="rocketBoom"></div>
       </div>
       <button class="btn btn-green btn-lg" id="rocketPlay">Запустить ракету</button>
       <div class="modal-hint muted">Забери выигрыш до взрыва</div>
     `;
 
+    // A field of stars, generated once per build.
+    const sky = document.getElementById('rocketSky');
+    let stars = '';
+    for (let i = 0; i < 70; i++) {
+      const x = (Math.random() * 100).toFixed(2);
+      const y = (Math.random() * 100).toFixed(2);
+      const s = (Math.random() * 1.8 + 0.6).toFixed(2);
+      const o = (Math.random() * 0.6 + 0.25).toFixed(2);
+      const d = (Math.random() * 3).toFixed(1);
+      stars += `<i class="rocket-star" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;opacity:${o};animation-delay:${d}s"></i>`;
+    }
+    sky.innerHTML = stars;
+
+    // Multiplier ticks under the bar.
+    const ticks = document.getElementById('rocketTicks');
+    ticks.innerHTML = [2, 3, 5, 10, 20, 50, 100]
+      .map((m) => `<span class="rocket-tick" data-mult="${m}">x${m}</span>`)
+      .join('');
+
     document.getElementById('rocketPlay').onclick = async () => {
       const btn = document.getElementById('rocketPlay');
       const bet = this.betValue();
       btn.disabled = true;
+      document.getElementById('rocketBet').textContent = fmt(bet) + ' TON';
       try {
         await API.startGame('rocket', { bet });
         btn.textContent = 'Забрать (x1.00)';
+        btn.classList.add('rocket-cashing');
 
         const multEl = document.getElementById('rocketMult');
-        const emojiEl = document.getElementById('rocketEmoji');
-        const meterEl = document.getElementById('rocketMeter');
         const shipEl = document.getElementById('rocketShip');
+        const meterEl = document.getElementById('rocketMeter');
+        const trailEl = document.getElementById('rocketTrail');
+        const boomEl = document.getElementById('rocketBoom');
+        const stageEl = document.getElementById('rocketStage');
         let mult = 1.0;
         let stopped = false;
 
         const resetRocket = () => {
           btn.textContent = 'Запустить ракету';
           btn.disabled = false;
+          btn.classList.remove('rocket-cashing');
           stopped = true;
-          emojiEl.classList.remove('explode');
-          emojiEl.style.bottom = '40px';
+          shipEl.classList.remove('crashed', 'flying');
+          stageEl.classList.remove('launched');
           multEl.textContent = 'x1.00';
+          multEl.classList.remove('boom');
           meterEl.style.width = '0%';
-          shipEl.style.left = '0%';
+          trailEl.innerHTML = '';
+          boomEl.innerHTML = '';
+          boomEl.classList.remove('active');
         };
 
         const handleCrash = async () => {
@@ -389,8 +456,24 @@ const Games = {
             const res = await API.action('rocket', 'crash', { round_id: 0 });
             App.updateBalance(res.balance);
             Win.show({ name: 'Ракета взорвалась', emoji: '💥', value: res.profit });
-          } catch (e) { /* server already knows the outcome */ }
+          } catch (e) { /* the server already knows the outcome */ }
           resetRocket();
+        };
+
+        const explode = () => {
+          shipEl.classList.add('crashed');
+          multEl.classList.add('boom');
+          multEl.textContent = '💥';
+          boomEl.classList.add('active');
+          const bits = [];
+          for (let i = 0; i < 26; i++) {
+            const a = (Math.PI * 2 * i) / 26 + Math.random() * 0.3;
+            const d = 40 + Math.random() * 90;
+            bits.push(
+              `<i class="rocket-bit" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;--s:${(Math.random() * 7 + 3).toFixed(0)}px;animation-delay:${(Math.random() * 0.12).toFixed(2)}s"></i>`
+            );
+          }
+          boomEl.innerHTML = bits.join('');
         };
 
         const tick = () => {
@@ -399,15 +482,25 @@ const Games = {
           const shown = Math.min(mult, 1000);
           multEl.textContent = 'x' + shown.toFixed(2);
           btn.textContent = 'Забрать (x' + shown.toFixed(2) + ')';
-          emojiEl.style.bottom = Math.min(150, (shown - 1) * 11) + 'px';
-          meterEl.style.width = Math.min(100, ((shown - 1) / 9.9) * 100) + '%';
-          shipEl.style.left = Math.min(100, ((shown - 1) / 9.9) * 100) + '%';
+
+          // The rocket climbs the stage; the curve slows down as it grows.
+          const progress = Math.min(1, (shown - 1) / 9.9);
+          shipEl.style.bottom = (10 + progress * 62).toFixed(1) + '%';
+          shipEl.style.left = (8 + progress * 6).toFixed(1) + '%';
+          shipEl.style.transform = `rotate(${(progress * 6 - 3).toFixed(1)}deg) scale(${(1 + progress * 0.25).toFixed(2)})`;
+          meterEl.style.width = (progress * 100).toFixed(1) + '%';
+
+          // Exhaust trail.
+          trailEl.insertAdjacentHTML(
+            'afterbegin',
+            `<i class="rocket-puff" style="--x:${shipEl.style.left};--y:${shipEl.style.bottom}"></i>`
+          );
+          if (trailEl.children.length > 16) trailEl.lastChild.remove();
 
           const crashAt = 1.1 + Math.pow(Math.random(), 2.2) * 8;
           if (mult >= crashAt) {
             stopped = true;
-            emojiEl.classList.add('explode');
-            multEl.textContent = '💥';
+            explode();
             handleCrash();
             return;
           }
@@ -422,10 +515,11 @@ const Games = {
           try {
             const res = await API.action('rocket', 'cashout', { round_id: 0, value: mult });
             if (res.crashed) {
-              emojiEl.classList.add('explode');
-              multEl.textContent = '💥';
+              explode();
               Win.show({ name: 'Не успел!', emoji: '💥', value: res.profit });
             } else {
+              shipEl.classList.remove('flying');
+              stageEl.classList.add('landed');
               App.updateBalance(res.balance);
               Win.show({ name: `Забрал x${res.cashed_at}`, emoji: '🚀', value: res.profit });
             }
@@ -534,7 +628,7 @@ const Games = {
       ${this._betBlock()}
       <div class="upgrader-target">
         <div class="upgrader-mult" id="upMult">x2.0</div>
-        <div class="upgrader-chance" id="upChance">Шанс: 48%</div>
+        <div class="upgrader-chance" id="upChance">Ставка на выбранный множитель</div>
       </div>
       <label>Целевой множитель</label>
       <input type="number" id="upTarget" value="2" min="1.2" max="50" step="0.1" inputmode="decimal">
@@ -546,10 +640,10 @@ const Games = {
         <button class="btn btn-secondary" data-target="10">10</button>
         <button class="btn btn-secondary" data-target="25">25</button>
       </div>
-      <div class="upg-slots">
-        <div class="upg-slot">💎</div>
-        <div class="upg-slot">💎</div>
-        <div class="upg-slot">💎</div>
+      <div class="upg-ladder" id="upLadder">
+        <div class="upg-step" data-step="1"><span class="upg-step-mult">x1.5</span><span class="upg-step-bar"></span></div>
+        <div class="upg-step" data-step="2"><span class="upg-step-mult">x3</span><span class="upg-step-bar"></span></div>
+        <div class="upg-step" data-step="3"><span class="upg-step-mult">x10</span><span class="upg-step-bar"></span></div>
       </div>
       <button class="btn btn-primary btn-lg" id="upPlay">Апгрейдить</button>
       <div class="modal-hint muted">Чем выше множитель — тем меньше шанс выиграть</div>
@@ -558,11 +652,18 @@ const Games = {
     const targetEl = document.getElementById('upTarget');
     const multEl = document.getElementById('upMult');
     const chanceEl = document.getElementById('upChance');
+    const ladder = document.getElementById('upLadder');
 
     const upd = () => {
       const t = Math.max(1.2, Math.min(50, Number(targetEl.value) || 2));
       multEl.textContent = 'x' + t.toFixed(1);
-      chanceEl.textContent = 'Шанс: ' + ((1 / t) * 0.96 * 100).toFixed(1) + '%';
+      chanceEl.textContent = 'Ставка на выбранный множитель';
+      // Light up the ladder steps the target passes.
+      ladder.querySelectorAll('.upg-step').forEach((s) => {
+        const need = Number(s.dataset.step === '1' ? 1.5 : s.dataset.step === '2' ? 3 : 10);
+        s.classList.toggle('reached', t >= need);
+        s.classList.toggle('target', Math.abs(t - need) < 0.05);
+      });
     };
     targetEl.oninput = upd;
     upd();
@@ -578,15 +679,18 @@ const Games = {
       btn.disabled = true;
       btn.textContent = 'Апгрейдим…';
 
-      const slots = [...document.querySelectorAll('.upg-slot')];
-      slots.forEach(s => s.classList.add('active'));
+      const steps = [...document.querySelectorAll('.upg-step')];
+      steps.forEach(s => s.classList.add('active'));
       await new Promise(r => setTimeout(r, 800));
 
       try {
         const res = await API.startGame('upgrader', { bet, target });
-        slots.forEach(s => s.classList.remove('active'));
-        slots[res.won ? 2 : 0].innerHTML =
-          `<img src="${esc(res.won ? PRIZE_IMG.ring : PRIZE_IMG.normal)}" alt="">`;
+        steps.forEach(s => s.classList.remove('active'));
+        const winStep = res.won ? steps[steps.length - 1] : steps[0];
+        winStep.classList.add(res.won ? 'won' : 'lost');
+        winStep.innerHTML = res.won
+          ? `<span class="upg-step-mult">x${res.multiplier}</span><span class="upg-step-bar"></span>`
+          : `<span class="upg-step-mult">✖</span><span class="upg-step-bar"></span>`;
         App.updateBalance(res.balance);
         Win.show({
           name: res.won ? `Апгрейд до x${res.multiplier}` : 'Не повезло',
@@ -595,11 +699,317 @@ const Games = {
           value: res.profit,
         });
       } catch (err) {
-        slots.forEach(s => s.classList.remove('active'));
+        steps.forEach(s => s.classList.remove('active'));
         toast(err.message || 'Ошибка', 'error');
       }
       btn.disabled = false;
       btn.textContent = 'Апгрейдить';
     };
+  },
+
+  /* ---------- ПЛИНК ---------- */
+  buildPlinko() {
+    const stage = document.getElementById('gameStage');
+    const ROWS = 10;
+    stage.innerHTML = `
+      ${this._betBlock()}
+      <div class="plinko-board" id="plinkoBoard">
+        <div class="plinko-pegs" id="plinkoPegs"></div>
+        <div class="plinko-ball" id="plinkoBall"></div>
+        <div class="plinko-slots" id="plinkoSlots"></div>
+      </div>
+      <button class="btn btn-green btn-lg" id="plinkoPlay">Бросить шарик</button>
+      <div class="modal-hint muted">Шарик падает по гвоздям — чем ниже ячейка, тем больше выигрыш</div>
+    `;
+
+    // The pegs: a triangle of nails.
+    const pegs = document.getElementById('plinkoPegs');
+    let html = '';
+    for (let r = 0; r < ROWS; r++) {
+      const count = r + 2;
+      for (let c = 0; c < count; c++) {
+        const left = ((c + 1) / (count + 1)) * 100;
+        html += `<i class="plinko-peg" style="left:${left.toFixed(2)}%;top:${(r * 8.6 + 6).toFixed(2)}%"></i>`;
+      }
+    }
+    pegs.innerHTML = html;
+
+    // The slots at the bottom.
+    const slots = document.getElementById('plinkoSlots');
+    slots.innerHTML = Array.from({ length: ROWS + 1 }, (_, i) =>
+      `<div class="plinko-slot" data-slot="${i}"><span>x?</span></div>`
+    ).join('');
+
+    document.getElementById('plinkoPlay').onclick = async () => {
+      const btn = document.getElementById('plinkoPlay');
+      const bet = this.betValue();
+      btn.disabled = true;
+      btn.textContent = 'Падает...';
+      try {
+        const res = await API.startGame('plinko', { bet, rows: ROWS });
+        await this._playPlinko(res);
+        App.updateBalance(res.balance);
+        Win.show({
+          name: res.won ? `Ячейка x${res.raw_multiplier}` : 'Промах',
+          emoji: res.won ? '🎯' : '💀',
+          value: res.profit,
+        });
+      } catch (err) {
+        toast(err.message || 'Ошибка', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Бросить шарик';
+    };
+  },
+
+  async _playPlinko(res) {
+    const ball = document.getElementById('plinkoBall');
+    const board = document.getElementById('plinkoBoard');
+    const path = res.path || [];
+    const rows = res.rows || 10;
+    const slots = [...document.querySelectorAll('.plinko-slot')];
+    slots.forEach((s) => s.classList.remove('landed', 'win'));
+
+    // Start above the first peg.
+    ball.style.left = '50%';
+    ball.style.top = '2%';
+    board.classList.add('dropping');
+
+    // Follow the server's path, row by row.
+    for (let r = 0; r < path.length; r++) {
+      const left = path[r] === 1 ? 50 + ((r + 2) / (rows + 2)) * 100 : 50 - ((r + 2) / (rows + 2)) * 100;
+      ball.style.left = left.toFixed(2) + '%';
+      ball.style.top = (r * 8.6 + 12).toFixed(2) + '%';
+      await new Promise((r2) => setTimeout(r2, 95));
+    }
+
+    // Land in the slot.
+    const target = slots[res.slot];
+    if (target) {
+      target.classList.add('landed');
+      if (res.won) target.classList.add('win');
+      target.querySelector('span').textContent = 'x' + res.raw_multiplier;
+      ball.style.left = target.style.left || '50%';
+    }
+    ball.style.top = '86%';
+    await new Promise((r2) => setTimeout(r2, 350));
+    board.classList.remove('dropping');
+  },
+
+  /* ---------- ДАРТС ---------- */
+  buildDarts() {
+    const stage = document.getElementById('gameStage');
+    stage.innerHTML = `
+      ${this._betBlock()}
+      <div class="darts-board" id="dartsBoard">
+        <svg viewBox="-110 -110 220 220" class="darts-svg">
+          <circle cx="0" cy="0" r="100" fill="#111827" stroke="#334155" stroke-width="2"/>
+          <circle cx="0" cy="0" r="42" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+          <circle cx="0" cy="0" r="20" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.5"/>
+          <circle cx="0" cy="0" r="6" fill="#fbbf24"/>
+          <circle cx="0" cy="0" r="100" fill="none" stroke="#475569" stroke-width="4"
+                  stroke-dasharray="10 8"/>
+          <circle cx="0" cy="0" r="62" fill="none" stroke="#475569" stroke-width="2.5"
+                  stroke-dasharray="6 6"/>
+          <circle cx="0" cy="0" r="88" fill="none" stroke="#64748b" stroke-width="2"
+                  stroke-dasharray="5 7"/>
+          <g stroke="#334155" stroke-width="1">
+            <line x1="-100" y1="0" x2="100" y2="0"/>
+            <line x1="0" y1="-100" x2="0" y2="100"/>
+            <line x1="-71" y1="-71" x2="71" y2="71"/>
+            <line x1="71" y1="-71" x2="-71" y2="71"/>
+          </g>
+        </svg>
+        <div class="darts-dart" id="dartsDart">🎯</div>
+        <div class="darts-ring-label" id="dartsLabel"></div>
+      </div>
+      <button class="btn btn-green btn-lg" id="dartsPlay">Бросить дротик</button>
+      <div class="modal-hint muted">Чем ближе к бублику — тем крупнее выплата</div>
+    `;
+
+    const RING_NAMES = ['Бублик', 'Двойное яблочко', 'Тройное поле', 'Одиночное поле', 'Промах'];
+
+    document.getElementById('dartsPlay').onclick = async () => {
+      const btn = document.getElementById('dartsPlay');
+      const bet = this.betValue();
+      btn.disabled = true;
+      btn.textContent = 'Бросаем...';
+      try {
+        const res = await API.startGame('darts', { bet });
+        const dart = document.getElementById('dartsDart');
+        const label = document.getElementById('dartsLabel');
+        dart.classList.remove('hit');
+        label.textContent = '';
+        await new Promise((r2) => setTimeout(r2, 350));
+        dart.style.left = (50 + (res.x / 110) * 50).toFixed(2) + '%';
+        dart.style.top = (50 + (res.y / 110) * 50).toFixed(2) + '%';
+        dart.classList.add('hit');
+        label.textContent = RING_NAMES[res.ring] || '';
+        label.className = 'darts-ring-label ' + (res.won ? 'win' : 'lose');
+        await new Promise((r2) => setTimeout(r2, 500));
+        App.updateBalance(res.balance);
+        Win.show({
+          name: res.won ? `${RING_NAMES[res.ring]} — x${res.raw_multiplier}` : 'Промах!',
+          emoji: res.won ? '🎯' : '💀',
+          value: res.profit,
+        });
+      } catch (err) {
+        toast(err.message || 'Ошибка', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Бросить дротик';
+    };
+  },
+
+  /* ---------- КОЛЕСО ---------- */
+  buildWheel() {
+    const stage = document.getElementById('gameStage');
+    const SECTORS = [
+      ['Пусто', 0.0, '🟤'], ['x1.2', 1.2, '🟢'], ['x1.5', 1.5, '🔵'], ['x2', 2.0, '🟡'],
+      ['x3', 3.0, '🟠'], ['x5', 5.0, '🔴'], ['x10', 10.0, '🟣'], ['x25', 25.0, '💎'],
+    ];
+    const WEIGHTS = [55.0, 17.0, 12.0, 8.0, 4.5, 2.4, 0.9, 0.2];
+    const total = WEIGHTS.reduce((a, b) => a + b, 0);
+
+    // Build the wheel as SVG wedges, sized by their weight.
+    let acc = 0;
+    const wedges = SECTORS.map(([label, mult, emoji], i) => {
+      const sweep = (WEIGHTS[i] / total) * 360;
+      const start = acc;
+      acc += sweep;
+      const a0 = ((start - 90) * Math.PI) / 180;
+      const a1 = ((start + sweep - 90) * Math.PI) / 180;
+      const R = 100;
+      const x0 = R * Math.cos(a0), y0 = R * Math.sin(a0);
+      const x1 = R * Math.cos(a1), y1 = R * Math.sin(a1);
+      const mid = ((start + sweep / 2 - 90) * Math.PI) / 180;
+      const lx = 62 * Math.cos(mid), ly = 62 * Math.sin(mid);
+      const color = ['#1f2937', '#065f46', '#1e40af', '#a16207', '#c2410c', '#b91c1c', '#6b21a8', '#0e7490'][i];
+      return `<path d="M0 0 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 ${sweep > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z"
+                    fill="${color}" stroke="#0f172a" stroke-width="1.5"/>
+              <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#e2e8f0" font-size="12"
+                    font-weight="700" text-anchor="middle" dominant-baseline="middle">${label}</text>`;
+    }).join('');
+
+    stage.innerHTML = `
+      ${this._betBlock()}
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <svg viewBox="-110 -110 220 220" class="wheel-svg" id="wheelSvg">
+          <circle cx="0" cy="0" r="104" fill="#0f172a" stroke="#334155" stroke-width="3"/>
+          ${wedges}
+          <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+          <circle cx="0" cy="0" r="6" fill="#22d3ee"/>
+        </svg>
+        <div class="wheel-glow" id="wheelGlow"></div>
+      </div>
+      <button class="btn btn-green btn-lg" id="wheelPlay">Крутить колесо</button>
+      <div class="modal-hint muted">Крути колесо — сектор решает, сколько заберёшь</div>
+    `;
+
+    document.getElementById('wheelPlay').onclick = async () => {
+      const btn = document.getElementById('wheelPlay');
+      const bet = this.betValue();
+      btn.disabled = true;
+      btn.textContent = 'Крутим...';
+      try {
+        const res = await API.startGame('wheel', { bet });
+        const svg = document.getElementById('wheelSvg');
+        const glow = document.getElementById('wheelGlow');
+        // Turn to the winning sector: the pointer sits at the top.
+        const sector = res.sector;
+        let before = 0;
+        for (let i = 0; i < sector; i++) before += (WEIGHTS[i] / total) * 360;
+        const sweep = (WEIGHTS[sector] / total) * 360;
+        const mid = before + sweep / 2;
+        // A few extra turns so it looks like a real spin.
+        const turns = 6 * 360;
+        svg.style.transition = 'transform 3.4s cubic-bezier(.15,.85,.1,1)';
+        svg.style.transform = `rotate(${turns + (360 - mid) + 360}deg)`;
+        glow.classList.add('active');
+        await new Promise((r2) => setTimeout(r2, 3500));
+        App.updateBalance(res.balance);
+        Win.show({
+          name: res.won ? `${res.label}` : 'Пусто',
+          emoji: res.emoji || '🎡',
+          value: res.profit,
+        });
+        svg.style.transition = 'none';
+        svg.style.transform = 'rotate(0deg)';
+        glow.classList.remove('active');
+      } catch (err) {
+        toast(err.message || 'Ошибка', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Крутить колесо';
+    };
+  },
+
+  /* ---------- КАМЕНЬ-НОЖНИЦЫ-БУМАГА ---------- */
+  buildRps() {
+    const stage = document.getElementById('gameStage');
+    const CHOICES = [
+      ['rock', '✊', 'Камень'],
+      ['scissors', '✂️', 'Ножницы'],
+      ['paper', '✋', 'Бумага'],
+    ];
+    stage.innerHTML = `
+      ${this._betBlock()}
+      <div class="rps-arena">
+        <div class="rps-side">
+          <div class="rps-label">Ты</div>
+          <div class="rps-hand" id="rpsPlayer">❔</div>
+        </div>
+        <div class="rps-versus">VS</div>
+        <div class="rps-side">
+          <div class="rps-label">Казино</div>
+          <div class="rps-hand" id="rpsBot">❔</div>
+        </div>
+      </div>
+      <div class="rps-choices" id="rpsChoices">
+        ${CHOICES.map(([id, emoji, name]) =>
+          `<button class="btn btn-secondary rps-choice" data-choice="${id}">${emoji}<span>${name}</span></button>`
+        ).join('')}
+      </div>
+      <div class="rps-result" id="rpsResult"></div>
+    `;
+
+    document.querySelectorAll('.rps-choice').forEach((b) => {
+      b.onclick = async () => {
+        const choice = b.dataset.choice;
+        const bet = this.betValue();
+        document.querySelectorAll('.rps-choice').forEach((x) => (x.disabled = true));
+        try {
+          const res = await API.startGame('rps', { bet, kind: choice });
+          const player = document.getElementById('rpsPlayer');
+          const bot = document.getElementById('rpsBot');
+          const result = document.getElementById('rpsResult');
+
+          player.classList.add('shake');
+          bot.classList.add('shake');
+          await new Promise((r2) => setTimeout(r2, 420));
+          player.classList.remove('shake');
+          bot.classList.remove('shake');
+
+          player.textContent = res.choice_emoji;
+          bot.textContent = res.opponent_emoji;
+          result.className = 'rps-result ' + res.outcome;
+          result.textContent =
+            res.outcome === 'win' ? 'Ты победил! 🎉'
+            : res.outcome === 'draw' ? 'Ничья 🤝'
+            : 'Казино победило 😈';
+          App.updateBalance(res.balance);
+          Win.show({
+            name: res.outcome === 'win' ? 'Победа!' : res.outcome === 'draw' ? 'Ничья' : 'Проигрыш',
+            emoji: res.choice_emoji,
+            value: res.profit,
+          });
+        } catch (err) {
+          toast(err.message || 'Ошибка', 'error');
+        } finally {
+          document.querySelectorAll('.rps-choice').forEach((x) => (x.disabled = false));
+        }
+      };
+    });
   },
 };
