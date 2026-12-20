@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.core.db.models import (
     CaseItem,
     CaseOpen,
-    PromoCode,
     TxType,
     User,
     Withdrawal,
@@ -60,23 +59,14 @@ async def referral_stats(session: AsyncSession, user: User) -> dict:
 
 
 async def redeem_promo(session: AsyncSession, user: User, code: str) -> dict:
-    """Redeem a promo code and credit the balance."""
-    code = (code or "").strip().upper()
-    if not code:
-        return {"ok": False, "error": "Пустой промокод"}
+    """Redeem a promo code and credit the balance.
 
-    promo = await session.scalar(select(PromoCode).where(PromoCode.code == code))
-    if promo is None or not promo.is_active:
-        return {"ok": False, "error": "Промокод не найден или больше не действует"}
-    if promo.max_uses and promo.uses >= promo.max_uses:
-        return {"ok": False, "error": "Промокод уже исчерпан"}
+    Thin wrapper around :func:`bot.core.services.promo.redeem`, which owns
+    the promo rules (expiry, usage limit, one redemption per player).
+    """
+    from bot.core.services import promo as promo_service
 
-    promo.uses += 1
-    await economy.credit(
-        session, user, promo.amount, TxType.GIFT, note=f"promo {code}"
-    )
-    await session.flush()
-    return {"ok": True, "amount": promo.amount, "balance": user.balance}
+    return await promo_service.redeem(session, user, code)
 
 
 async def inventory(

@@ -13,6 +13,7 @@ const Admin = {
     await this.loadCases();
     await this.loadDrops();
     await this.loadDeposits();
+    await this.loadPromos();
     await this.loadSettings();
   },
 
@@ -383,6 +384,76 @@ const Admin = {
       });
     } catch (err) {
       box.innerHTML = '<div class="muted">Не удалось загрузить</div>';
+    }
+  },
+
+  async loadPromos() {
+    const box = document.getElementById('adminPromos');
+    if (!box) return;
+    try {
+      const d = await API.adminPromos();
+      const rows = d.promos || [];
+      if (!rows.length) {
+        box.innerHTML = '<div class="muted">Пока пусто</div>';
+        return;
+      }
+      const stateText = {
+        active: '✅ активен',
+        off: '⛔ выключен',
+        expired: '⌛ истёк',
+        used_up: '📦 исчерпан',
+      };
+      box.innerHTML = rows.map(p => {
+        const limit = p.max_uses ? `${p.uses} / ${p.max_uses}` : `${p.uses} / ∞`;
+        const expires = p.expires_at ? fmtTime(p.expires_at) : 'бессрочно';
+        const state = stateText[p.state] || p.state;
+        return `<div class="user-row">
+          <div class="user-info">
+            <div class="user-name">${esc(p.code)} · ${fmt(p.amount)} TON</div>
+            <div class="user-sub">Использовано: ${limit} · до: ${expires} · ${state}</div>
+          </div>
+          <div class="user-actions">
+            <button class="btn ${p.is_active ? 'btn-red' : 'btn-green'} btn-sm" data-promo-toggle="${p.id}">
+              ${p.is_active ? 'Выключить' : 'Включить'}
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-promo-toggle]').forEach(b => {
+        b.onclick = async () => {
+          try {
+            await API.adminTogglePromo(Number(b.dataset.promoToggle));
+            toast('Промокод обновлён', 'ok');
+            await this.loadPromos();
+          } catch (err) { toast(err.message || 'Ошибка', 'error'); }
+        };
+      });
+    } catch (err) {
+      box.innerHTML = '<div class="muted">Не удалось загрузить</div>';
+    }
+  },
+
+  async createPromo() {
+    const code = (document.getElementById('promoAdminCode').value || '').trim().toUpperCase();
+    const amount = Number(document.getElementById('promoAdminAmount').value);
+    const maxUses = Math.max(0, Math.floor(Number(document.getElementById('promoAdminUses').value) || 0));
+    const validDays = Math.max(0, Math.floor(Number(document.getElementById('promoAdminDays').value) || 0));
+
+    if (!code) { toast('Укажите код промокода', 'error'); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { toast('Укажите сумму в TON', 'error'); return; }
+
+    try {
+      await API.adminCreatePromo({
+        code, amount, max_uses: maxUses, valid_days: validDays, is_active: true,
+      });
+      toast(`Промокод ${code} создан`, 'ok');
+      document.getElementById('promoAdminCode').value = '';
+      document.getElementById('promoAdminAmount').value = '';
+      document.getElementById('promoAdminUses').value = '';
+      document.getElementById('promoAdminDays').value = '';
+      await this.loadPromos();
+    } catch (err) {
+      toast(err.message || 'Ошибка', 'error');
     }
   },
 

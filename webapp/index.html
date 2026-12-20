@@ -48,11 +48,18 @@
 
   <!-- ============ GAMES ============ -->
   <section id="tab-games" class="tab-panel active">
-    <a href="#" class="promo-link" id="multiLink" target="_blank" rel="noopener">
-      <span class="promo-link-dot"></span>
-      <span class="promo-link-text">Канал и чат</span>
-      <span class="promo-link-arrow">→</span>
-    </a>
+    <div class="promo-row">
+      <a href="#" class="promo-link" id="multiLink" target="_blank" rel="noopener">
+        <span class="promo-link-dot"></span>
+        <span class="promo-link-text">Канал и чат</span>
+        <span class="promo-link-arrow">→</span>
+      </a>
+      <a href="#" class="promo-link" id="chatLink" target="_blank" rel="noopener">
+        <span class="promo-link-dot promo-link-dot-chat"></span>
+        <span class="promo-link-text">Чат</span>
+        <span class="promo-link-arrow">→</span>
+      </a>
+    </div>
 
     <div class="games-grid" id="gamesGrid"></div>
 
@@ -171,6 +178,18 @@
     </div>
 
     <div class="admin-sub">
+      <h3>🎟 Промокоды</h3>
+      <div class="promo-form">
+        <input type="text" id="promoAdminCode" placeholder="Код (например WELCOME)">
+        <input type="number" id="promoAdminAmount" placeholder="Сумма TON" step="0.01" min="0">
+        <input type="number" id="promoAdminUses" placeholder="Лимит (0 = без лимита)" min="0">
+        <input type="number" id="promoAdminDays" placeholder="Срок в днях (0 = бессрочно)" min="0">
+        <button class="btn btn-primary" id="promoAdminCreate">Создать</button>
+      </div>
+      <div id="adminPromos" class="drops-list"></div>
+    </div>
+
+    <div class="admin-sub">
       <h3>⚙️ Настройки</h3>
       <div id="adminSettings" class="settings-list"></div>
     </div>
@@ -228,6 +247,14 @@
     </div>
   </div>
 
+  <!-- ============ BACKGROUND MUSIC ============ -->
+  <div class="music-bar hidden" id="musicBar">
+    <button class="music-btn" id="musicPrev" title="Предыдущий трек">⏮</button>
+    <select class="music-pick" id="musicPick" title="Выбор трека"></select>
+    <button class="music-btn" id="musicNext" title="Следующий трек">⏭</button>
+    <button class="music-btn music-power" id="musicToggle" title="Выключить музыку">🔊</button>
+  </div>
+
   <!-- ============ BOTTOM NAV ============ -->
   <nav class="nav-bar">
     <button class="nav-btn active" data-tab="games"><span>🎮</span>ИГРЫ</button>
@@ -240,6 +267,7 @@
 </div>
 
 <script src="/webapp/js/api.js"></script>
+<script src="/webapp/js/music.js"></script>
 <script src="/webapp/js/cases.js"></script>
 <script src="/webapp/js/games.js"></script>
 <script src="/webapp/js/profile.js"></script>

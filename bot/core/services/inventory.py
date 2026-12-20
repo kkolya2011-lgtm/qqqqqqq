@@ -26,6 +26,21 @@ class InventoryError(Exception):
     """Raised when an inventory action is not allowed."""
 
 
+# The cheap drops can only be sold for TON — they are never handed out as a
+# real gift.  Matching is done on the drop name, so it also covers the
+# historic rows that were created before this rule existed.
+SELL_ONLY_NAMES = {
+    "0.05 ton", "0.10 ton", "0.15 ton", "0.30 ton", "0.60 ton", "0.90 ton",
+    "1.50 ton", "3.00 ton", "4.50 ton",
+    "мишка", "сердечко", "алмаз", "грамм",
+}
+
+
+def can_withdraw(name: str) -> bool:
+    """Whether the drop may be taken out of the inventory as a real gift."""
+    return (name or "").strip().lower() not in SELL_ONLY_NAMES
+
+
 async def add_item(
     session: AsyncSession,
     user: User,
@@ -84,6 +99,7 @@ async def list_items(
                 "value": r.value,
                 "count": 1,
                 "status": r.status,
+                "sell_only": not can_withdraw(r.name),
                 "created_at": r.created_at.isoformat() if r.created_at else None,
             }
         )
@@ -131,8 +147,13 @@ async def withdraw_item(
 
     The item is marked ``withdrawn`` straight away so the player cannot
     withdraw it twice; the casino then sends it manually.
+
+    The cheap drops are sell-only: they can never be withdrawn.
     """
     row = await get_item(session, user, item_id)
+
+    if not can_withdraw(row.name):
+        raise InventoryError("Этот предмет можно только продать за TON")
 
     row.status = "withdrawn"
     row.resolved_at = datetime.utcnow()

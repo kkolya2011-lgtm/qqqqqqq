@@ -148,10 +148,37 @@ body { min-height: 100vh; padding-bottom: 90px; }
 }
 .badge.cooling { background: rgba(239, 68, 68, .14); border-color: rgba(239, 68, 68, .38); color: #fca5a5; }
 
+/* ---------- background music player ---------- */
+.music-bar {
+  position: fixed; left: 10px; right: 10px; bottom: 78px; z-index: 40;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; border-radius: 12px;
+  background: rgba(10, 14, 24, .82); border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+}
+.music-btn {
+  width: 34px; height: 34px; flex-shrink: 0; border: none; border-radius: 9px;
+  background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 15px;
+  cursor: pointer; transition: .15s; line-height: 1;
+}
+.music-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
+.music-btn.off { color: #64748b; }
+.music-power { margin-left: auto; }
+.music-pick {
+  flex: 1; min-width: 0; height: 34px; border-radius: 9px;
+  background: rgba(255,255,255,.05); border: 1px solid var(--line);
+  color: #cbd5e1; font-size: 12px; padding: 0 8px; cursor: pointer;
+  appearance: none; text-overflow: ellipsis;
+}
+.music-pick option { background: #0b1220; color: #e2e8f0; }
+
 /* ---------- promo link (minimal) ---------- */
+.promo-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
+}
 .promo-link {
   display: flex; align-items: center; gap: 10px;
-  margin-bottom: 16px; padding: 11px 14px; border-radius: 12px;
+  padding: 11px 14px; border-radius: 12px;
   background: rgba(21, 26, 38, .55); border: 1px solid var(--line);
   text-decoration: none; color: #cbd5e1; transition: .2s;
   backdrop-filter: blur(10px);
@@ -162,12 +189,15 @@ body { min-height: 100vh; padding-bottom: 90px; }
   background: var(--green); box-shadow: 0 0 10px var(--green);
   animation: promoPulse 2.4s ease-in-out infinite;
 }
+.promo-link-dot-chat { background: #38bdf8; box-shadow: 0 0 10px #38bdf8;
+  animation-delay: 1.2s; }
 @keyframes promoPulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%      { opacity: .45; transform: scale(.8); }
 }
-.promo-link-text { flex: 1; font-size: 13px; font-weight: 700; }
-.promo-link-arrow { font-size: 14px; color: var(--muted); }
+.promo-link-text { flex: 1; font-size: 13px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.promo-link-arrow { font-size: 14px; color: var(--muted); flex-shrink: 0; }
 .promo-link:hover .promo-link-arrow { color: var(--accent-glow); }
 
 /* ---------- game / case cards (image cover, like the original) ---------- */
@@ -323,12 +353,21 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 .crane-prizes { position: absolute; bottom: 0; width: 100%; display: flex;
   justify-content: space-around; align-items: flex-end; padding: 12px 14px 14px;
   background: linear-gradient(to top, #1e3a8a 0%, rgba(30,58,138,.25) 60%, transparent 100%); }
-.crane-prizes img { width: 46px; height: 46px; object-fit: cover; border-radius: 10px;
-  border: 2px solid rgba(255,255,255,.22);
-  box-shadow: 0 6px 14px rgba(0,0,0,.55); transition: transform .25s, box-shadow .25s; }
-.crane-prizes img:hover { transform: translateY(-5px) scale(1.06); }
-.crane-prizes img.grabbed { border-color: var(--green);
+/* the prizes are hidden behind question marks */
+.crane-prize {
+  width: 46px; height: 46px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(150deg, #1e3a8a 0%, #172554 55%, #0f172a 100%);
+  border: 2px solid rgba(147,197,253,.35);
+  box-shadow: 0 6px 14px rgba(0,0,0,.55), inset 0 2px 10px rgba(59,130,246,.25);
+  transition: transform .25s, box-shadow .25s, border-color .25s;
+}
+.crane-q { font-size: 24px; font-weight: 900; color: #93c5fd;
+  text-shadow: 0 0 12px rgba(96,165,250,.75); line-height: 1; }
+.crane-prize:hover { transform: translateY(-5px) scale(1.06); border-color: rgba(191,219,254,.6); }
+.crane-prize.grabbed { border-color: var(--green);
   box-shadow: 0 0 22px rgba(16,185,129,.85); transform: scale(1.15); }
+.crane-prize.grabbed .crane-q { color: #a7f3d0; text-shadow: 0 0 16px rgba(16,185,129,.9); }
 
 /* roulette */
 .roulette-stage { text-align: center; padding: 10px 0; }
@@ -685,8 +724,14 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 .history-name { font-weight: 700; font-size: 14px; }
 .history-date { font-size: 11px; color: var(--muted); }
 .history-value { font-weight: 800; color: var(--green); font-size: 15px; }
-.inv-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.inv-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
 .inv-actions .btn { font-size: 11px; padding: 7px 11px; }
+/* a drop that can only be sold for TON */
+.inv-tag {
+  font-size: 10px; color: var(--muted); background: rgba(255,255,255,.06);
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px;
+  white-space: nowrap;
+}
 .history-value.zero { color: var(--muted); }
 
 /* ---------- profile ---------- */
@@ -747,13 +792,21 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
   border: 1px solid rgba(239,68,68,.36); font-size: 10px; padding: 3px 8px; border-radius: 6px; }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-.form-grid .full { grid-column: 1 / -1; }
-.items-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
+.form-grid .full { grid-column: 1 / -1; }.items-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; }
 .item-row { display: grid; grid-template-columns: 1.2fr .45fr .7fr .6fr 1fr 32px; gap: 5px; align-items: center; }
 .item-row input { padding: 7px 8px; font-size: 12px; }
 .item-del { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.35); color: #fca5a5;
   border-radius: 8px; height: 32px; cursor: pointer; font-size: 15px; }
 .add-item-btn { align-self: flex-start; }
+
+/* ---------- admin: promo codes ---------- */
+.promo-form {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1.2fr auto;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.promo-form input { padding: 9px 10px; font-size: 12px; min-width: 0; }
 
 /* ---------- bottom nav (like the original) ---------- */
 .nav-bar {
@@ -784,6 +837,8 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
   .roulette-bets { grid-template-columns: repeat(2, 1fr); }
   .form-grid { grid-template-columns: 1fr; }
   .item-row { grid-template-columns: 1fr 1fr; }
+  .promo-form { grid-template-columns: 1fr 1fr; }
+  .promo-form .btn { grid-column: 1 / -1; }
 }
 
 /* ============ ПЛИНК ============ */

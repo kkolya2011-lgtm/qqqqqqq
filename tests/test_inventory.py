@@ -86,8 +86,11 @@ async def main() -> None:
         if not items:
             await case_service.open_case(s, user, await case_service.get_case(s, "case-1"))
             items = await inv.list_items(s, user)
-        wid = items[0]["ids"][0]
-        wname = items[0]["name"]
+        # A real prize that may be taken out of the inventory.
+        row = await inv.add_item(s, user, "Лунная змея", "🐍", None, 12.0)
+        await s.flush()
+        wid = row.id
+        wname = "Лунная змея"
         balance_before = user.balance
         res = await inv.withdraw_item(s, user, wid)
         await s.commit()
@@ -98,6 +101,32 @@ async def main() -> None:
         left = await inv.list_items(s, user)
         check("item left the inventory", wid not in
               [i for it in left for i in it["ids"]])
+
+    print("\n=== The cheap drops can only be sold ===")
+    async with SessionLocal() as s:
+        user = await economy.get_or_create_user(s, 909, "collector", "Collector")
+        for name in ("0.10 TON", "Мишка", "Сердечко", "Алмаз", "Грамм"):
+            check(f"{name} is sell-only", not inv.can_withdraw(name))
+        check("a real prize can be withdrawn", inv.can_withdraw("Лунная змея"))
+        cheap = await inv.add_item(s, user, "Мишка", "🧸", None, 0.30)
+        await s.flush()
+        try:
+            await inv.withdraw_item(s, user, cheap.id)
+            check("cheap drop cannot be withdrawn", False)
+        except inv.InventoryError:
+            check("cheap drop cannot be withdrawn", True)
+        # ... but it still sells fine.
+        sold = await inv.sell_item(s, user, cheap.id)
+        await s.commit()
+        check("cheap drop can still be sold", sold["name"] == "Мишка", sold["name"])
+        listed = await inv.list_items(s, user)
+        cheap_flagged = [
+            i for i in listed
+            if i["name"] in ("Мишка", "Сердечко", "Алмаз", "Грамм")
+            and i.get("sell_only") is True
+        ]
+        check("the API flags the cheap drop as sell-only",
+              bool(cheap_flagged), str([i["name"] for i in listed]))
 
     print("\n=== Withdrawing twice is rejected ===")
     async with SessionLocal() as s:

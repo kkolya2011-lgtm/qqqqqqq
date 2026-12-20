@@ -12,8 +12,10 @@ const GAME_IMG = {
   rps: '/webapp/img/game-rps.png',
 };
 
+// The cheap drops (coins, bears, hearts, diamonds) are gone from the cases,
+// so they are gone from the art list as well.
 const PRIZE_IMG = {
-  normal: '/webapp/img/ton.png',
+  normal: '/webapp/img/bear.png',
   bear: '/webapp/img/bear.png',
   heart: '/webapp/img/heart.png',
   ring: '/webapp/img/ring.png',
@@ -202,12 +204,14 @@ const Games = {
     `;
 
     // The prize positions are decorative; the server decides the real one.
+    // The prizes stay hidden behind question marks — nobody gets to see
+    // what is in the box before the claw lands.
     const prizes = document.getElementById('cranePrizes');
-    const slots = [PRIZE_IMG.bear, PRIZE_IMG.heart, PRIZE_IMG.ring, PRIZE_IMG.pop, PRIZE_IMG.egg];
-    for (const src of slots) {
-      const d = document.createElement('img');
-      d.src = src;
-      d.alt = '';
+    const SLOTS = 7;
+    for (let i = 0; i < SLOTS; i++) {
+      const d = document.createElement('div');
+      d.className = 'crane-prize';
+      d.innerHTML = '<span class="crane-q">?</span>';
       prizes.appendChild(d);
     }
 
@@ -253,7 +257,7 @@ const Games = {
           try {
             const res = await API.action('crane', 'stop', { round_id: 0, value: (stopX - 10) / 80 });
             // Light up the prize the claw landed on.
-            const imgs = [...document.querySelectorAll('.crane-prizes img')];
+            const imgs = [...document.querySelectorAll('.crane-prize')];
             if (imgs.length) {
               const idx = Math.min(imgs.length - 1,
                 Math.max(0, Math.round(((stopX - 10) / 80) * (imgs.length - 1))));
@@ -263,7 +267,6 @@ const Games = {
             Win.show({
               name: `Кран x${res.multiplier}`,
               emoji: res.multiplier >= 1 ? '🎉' : '😔',
-              image: res.multiplier >= 2 ? PRIZE_IMG.ring : null,
               value: res.profit,
             });
           } catch (err) {
@@ -706,7 +709,6 @@ const Games = {
         Win.show({
           name: res.won ? `Апгрейд до x${res.multiplier}` : 'Не повезло',
           emoji: res.won ? '🎉' : '🗑',
-          image: res.won ? PRIZE_IMG.ring : null,
           value: res.profit,
         });
       } catch (err) {

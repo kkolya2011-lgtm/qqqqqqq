@@ -66,6 +66,9 @@ const API = {
   adminDeposits()    { return this.request('/api/admin/deposits'); },
   adminApproveDeposit(id) { return this.request(`/api/admin/deposits/${id}/approve`, { method: 'POST', body: { note: 'confirmed' } }); },
   adminRejectDeposit(id)  { return this.request(`/api/admin/deposits/${id}/reject`, { method: 'POST', body: { note: 'rejected' } }); },
+  adminPromos()      { return this.request('/api/admin/promos'); },
+  adminCreatePromo(p) { return this.request('/api/admin/promos', { method: 'POST', body: p }); },
+  adminTogglePromo(id) { return this.request(`/api/admin/promos/${id}/toggle`, { method: 'POST' }); },
 
   depositMethods()   { return this.request('/api/deposits/methods'); },
   createDeposit(m, a) { return this.request('/api/deposits/create', { method: 'POST', body: { method: m, amount: a } }); },

@@ -28,8 +28,41 @@ async def init_db() -> None:
     """Create tables and seed default content."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    await _add_missing_columns()
     await seed_defaults()
     await _backfill_inventory()
+
+
+# Columns added after the first release.  ``create_all`` only creates missing
+# tables, so an existing deployment needs the new columns to be added by hand.
+MIGRATIONS: tuple[tuple[str, str, str], ...] = (
+    # (table, column, column definition)
+    ("promo_codes", "expires_at", "DATETIME"),
+)
+
+
+async def _add_missing_columns() -> None:
+    """Add columns that were introduced after a table was first created.
+
+    The statements are idempotent: a column that is already there is skipped,
+    so restarting the bot never breaks an existing database.
+    """
+    import sqlalchemy as sa
+
+    log = __import__("logging").getLogger(__name__)
+
+    for table, column, definition in MIGRATIONS:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(
+                    sa.text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                )
+            log.info("Added column %s.%s", table, column)
+        except Exception as exc:  # pragma: no cover - the column exists
+            message = str(exc).lower()
+            if "duplicate" in message or "already exists" in message:
+                continue
+            log.warning("Could not add column %s.%s: %s", table, column, exc)
 
 
 async def _backfill_inventory() -> None:

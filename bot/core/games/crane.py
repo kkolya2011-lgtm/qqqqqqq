@@ -15,10 +15,14 @@ from bot.core.services import economy
 
 GAME = "crane"
 
-MAX_MULTIPLIER = 4.0
+# The claw game is deliberately harsh: the perfect zone is tiny and the
+# multiplier falls off fast, so the house keeps almost all of the stake.
+MAX_MULTIPLIER = 2.2
 MIN_MULTIPLIER = 0.0
 # distance (0..1) at which the multiplier peaks
-PERFECT_ZONE = 0.06
+PERFECT_ZONE = 0.015
+# everything outside this band loses the stake outright
+DEAD_ZONE = 0.085
 
 
 def multiplier_for(distance: float) -> float:
@@ -26,10 +30,13 @@ def multiplier_for(distance: float) -> float:
     distance = max(0.0, min(1.0, distance))
     if distance <= PERFECT_ZONE:
         raw = MAX_MULTIPLIER
+    elif distance >= DEAD_ZONE:
+        # past the dead zone the claw grabs nothing at all
+        raw = 0.0
     else:
-        # smooth falloff from the perfect zone to zero
-        t = (distance - PERFECT_ZONE) / (1.0 - PERFECT_ZONE)
-        raw = MAX_MULTIPLIER * (1.0 - t) ** 1.6
+        # steep falloff between the perfect zone and the dead zone
+        t = (distance - PERFECT_ZONE) / (DEAD_ZONE - PERFECT_ZONE)
+        raw = MAX_MULTIPLIER * (1.0 - t) ** 2.4
     return house_multiplier(raw)
 
 

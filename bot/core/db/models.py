@@ -206,6 +206,12 @@ class Setting(Base):
 
 
 class PromoCode(Base):
+    """A promo code that credits TON to a player's balance.
+
+    ``max_uses`` is the total number of redemptions (0 == unlimited) and
+    ``expires_at`` is the moment the code stops working (NULL == forever).
+    """
+
     __tablename__ = "promo_codes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -214,7 +220,28 @@ class PromoCode(Base):
     max_uses: Mapped[int] = mapped_column(Integer, default=0)     # 0 == unlimited
     uses: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # NULL means the code never expires.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PromoUse(Base):
+    """One redemption of a promo code by one player.
+
+    The unique pair (promo_id, user_id) makes a promo code work only once per
+    player, even when the code itself allows many redemptions.
+    """
+
+    __tablename__ = "promo_uses"
+    __table_args__ = (
+        UniqueConstraint("promo_id", "user_id", name="uq_promo_user"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    promo_id: Mapped[int] = mapped_column(ForeignKey("promo_codes.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    amount: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
 
 class Withdrawal(Base):
@@ -274,3 +301,22 @@ class GachaDrop(Base):
     chance: Mapped[float] = mapped_column(Float, default=10.0)
     tier: Mapped[str] = mapped_column(String(16), default="trash")  # trash|common|rare|epic|legend
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Broadcast(Base):
+    """One mass mailing to every player.
+
+    The row is written when the admin confirms the mailing, so the history
+    shows what was sent, when it went out and how many players received it.
+    """
+
+    __tablename__ = "broadcasts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    admin_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    text: Mapped[str] = mapped_column(Text)
+    total: Mapped[int] = mapped_column(Integer, default=0)        # recipients
+    sent: Mapped[int] = mapped_column(Integer, default=0)        # delivered
+    skipped: Mapped[int] = mapped_column(Integer, default=0)     # blocked / failed
+    status: Mapped[str] = mapped_column(String(16), default="sent", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

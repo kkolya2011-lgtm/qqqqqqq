@@ -131,13 +131,14 @@ async def open_case(
     elif case.is_free:
         pool = await _pool_drops(session)
         if not pool:
+            # No pool yet — fall back to the plainest NFT prize.
             pool = [
                 {
-                    "name": "0.10 TON",
-                    "emoji": "🪙",
-                    "image": "/webapp/img/ton.png",
-                    "value": 0.10,
-                    "chance": 10.0,
+                    "name": "Грамм",
+                    "emoji": "💠",
+                    "image": "/webapp/img/bear.png",
+                    "value": 0.30,
+                    "chance": 100.0,
                 }
             ]
         picked = _pick_weighted(pool)

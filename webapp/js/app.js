@@ -49,6 +49,10 @@ const App = {
     if (multi) multi.href = this.config.multi_link_url
       || this.config.channel_url
       || '#';
+    const chat = document.getElementById('chatLink');
+    if (chat) chat.href = this.config.chat_url
+      || this.config.multi_link_url
+      || '#';
   },
 
   renderUser() {
@@ -120,6 +124,7 @@ const App = {
     });
     document.getElementById('adminAddCase').onclick = () => Admin.editCase(null);
     document.getElementById('adminAddDrop').onclick = () => Admin.editDrop(null);
+    document.getElementById('promoAdminCreate').onclick = () => Admin.createPromo();
     document.getElementById('editSaveBtn').onclick = () => {
       if (Admin.editing && Admin.editing.type === 'drop') Admin.saveDrop();
       else Admin.saveCase();

@@ -65,6 +65,8 @@ def _tier(chance: float, name: str, img: str, value: float, emoji: str = "🎁")
 
 DEFAULT_CASES = [
     # ------------------------------------------------------------------ #
+    # The cheap drops stay in the cases, but they can only be sold — there is
+    # no way to withdraw them.
     {
         "slug": "free",
         "name": "Фри Кейс",
@@ -146,7 +148,7 @@ DEFAULT_CASES = [
         "sort_order": 3,
         "items": [
             _tier(64.0, "0.90 TON", IMG_TON, 0.90, "🪙"),
-            _tier(22.0, "Мишка", IMG_GRAM, 1.60, "🧸"),
+            _tier(22.0, " Мишка", IMG_GRAM, 1.60, "🧸"),
             _tier(9.0, "Сердечко", IMG_HEART, 2.30, "💚"),
             _tier(4.0, "Грамм", IMG_BEAR, 3.60, "💠"),
             _tier(0.7, "Топ-Шляпа", IMG_HAT, 7.00, "🎩"),
@@ -223,15 +225,11 @@ DEFAULT_CASES = [
 ]
 
 # Global drop pool for the free case / admin drop editor.
-# Same idea: the cheap normal drop takes almost all the probability and the
-# top prizes are a thin slice.
+# Only real NFT prizes live here — coins, bears, hearts and diamonds are gone.
 DEFAULT_DROPS = [
-    {"name": "0.05 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.05, "chance": 34.0, "tier": "trash"},
-    {"name": "0.10 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.10, "chance": 28.0, "tier": "trash"},
-    {"name": "0.15 TON", "emoji": "🪙", "image": IMG_TON, "value": 0.15, "chance": 24.0, "tier": "trash"},
-    {"name": "Мишка", "emoji": "🧸", "image": IMG_GRAM, "value": 0.30, "chance": 9.0, "tier": "common"},
-    {"name": "Сердечко", "emoji": "💚", "image": IMG_HEART, "value": 0.50, "chance": 4.0, "tier": "common"},
-    {"name": "Грамм", "emoji": "💠", "image": IMG_BEAR, "value": 1.00, "chance": 0.7, "tier": "rare"},
-    {"name": "Алмаз", "emoji": "💍", "image": IMG_RING, "value": 3.00, "chance": 0.2, "tier": "epic"},
-    {"name": "NFT", "emoji": "🌌", "image": IMG_SHARD, "value": 15.00, "chance": 0.1, "tier": "legend"},
+    {"name": "Грамм", "emoji": "💠", "image": IMG_BEAR, "value": 1.00, "chance": 88.0, "tier": "common"},
+    {"name": "Lol Pop", "emoji": "🍭", "image": IMG_POP, "value": 3.00, "chance": 9.0, "tier": "rare"},
+    {"name": "Easter Egg", "emoji": "🥚", "image": IMG_EGG, "value": 6.00, "chance": 2.5, "tier": "epic"},
+    {"name": "Топ-Шляпа", "emoji": "🎩", "image": IMG_HAT, "value": 12.00, "chance": 0.4, "tier": "epic"},
+    {"name": "Астральный осколок", "emoji": "🌌", "image": IMG_SHARD, "value": 40.00, "chance": 0.1, "tier": "legend"},
 ]

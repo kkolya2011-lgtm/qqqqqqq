@@ -77,6 +77,11 @@ COMMANDS = [
     ("cmd_admin", "/admin"),
     ("cmd_give", "/give 123 5"),
     ("cmd_ban", "/ban 123 spam"),
+    ("cmd_promo", "/promo"),
+    ("cmd_promo", "/promo WELCOME"),
+    ("cmd_promo", "/promo WELCOME 10 100 30"),
+    ("cmd_promos", "/promos"),
+    ("cmd_promooff", "/promooff WELCOME"),
 ]
 
 

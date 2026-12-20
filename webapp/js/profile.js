@@ -68,7 +68,9 @@ const Profile = {
           </div>
           <div class="inv-actions">
             <button class="btn btn-secondary btn-sm" data-sell="${it.ids[0]}">Продать</button>
-            <button class="btn btn-primary btn-sm" data-withdraw="${it.ids[0]}">Вывести</button>
+            ${it.sell_only
+              ? `<span class="inv-tag">только продажа</span>`
+              : `<button class="btn btn-primary btn-sm" data-withdraw="${it.ids[0]}">Вывести</button>`}
           </div>
         </div>
       `).join('');

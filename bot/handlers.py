@@ -7,6 +7,7 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
+    CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LabeledPrice,
@@ -22,15 +23,26 @@ from bot.core.db.models import User
 from bot.core.db.session import SessionLocal
 from bot.core.games import GAMES
 from bot.core.services import admin as admin_service
+from bot.core.services import broadcast as broadcast_service
 from bot.core.services import cases as case_service
 from bot.core.services import deposits as deposit_service
 from bot.core.services import economy
+from bot.core.services import promo as promo_service
 from bot.core.services import referral as referral_service
 
 log = logging.getLogger(__name__)
 router = Router()
 
 _bot_ref: Bot | None = None
+
+# Pending mailings, keyed by the admin's telegram id.  The text is kept in
+# memory between the preview and the confirmation, so a wrong message never
+# reaches the players.
+_pending_broadcasts: dict[int, str] = {}
+
+# Callback data prefixes of the confirmation buttons.
+_BROADCAST_SEND = "broadcast:send"
+_BROADCAST_CANCEL = "broadcast:cancel"
 
 
 def set_bot(bot: Bot) -> None:
@@ -173,6 +185,7 @@ async def cmd_help(message: Message) -> None:
         "/cases — список кейсов\n"
         "/games — список игр\n"
         "/referral — твоя реферальная ссылка\n"
+        "/promo КОД — активировать промокод\n"
         "/help — эта справка",
         parse_mode="HTML",
     )
@@ -281,6 +294,311 @@ async def cmd_ban(message: Message) -> None:
         await message.answer(f"🚫 Забанен: {tid}")
 
 
+def _preview_text(text: str, length: int = 200) -> str:
+    """Escape the mailing text so the HTML preview cannot break."""
+    import html
+
+    return html.escape(broadcast_service.preview(text, length))
+
+
+@router.message(Command("broadcast", "рассылка"))
+async def cmd_broadcast(message: Message) -> None:
+    """ /broadcast <текст> — send a message to every player.
+
+    The text may contain spaces.  Nothing is sent right away: the admin
+    first sees a preview with the number of recipients and has to confirm.
+    """
+    if not settings.is_admin(message.from_user.id):
+        await message.answer("⛔ Нет доступа")
+        return
+
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        await message.answer(
+            "Формат: <code>/broadcast Текст сообщения для всех игроков</code>"
+        )
+        return
+
+    text = parts[1].strip()
+    if len(text) > broadcast_service.MAX_TEXT_LENGTH:
+        await message.answer(
+            "❌ Текст слишком длинный "
+            f"(максимум {broadcast_service.MAX_TEXT_LENGTH} символов)"
+        )
+        return
+
+    async with SessionLocal() as session:
+        count = await broadcast_service.recipient_count(session)
+
+    _pending_broadcasts[message.from_user.id] = text
+
+    kb = InlineKeyboardBuilder()
+    kb.button(text="📤 Отправить", callback_data=_BROADCAST_SEND)
+    kb.button(text="✖️ Отмена", callback_data=_BROADCAST_CANCEL)
+    kb.adjust(1)
+
+    await message.answer(
+        "📢 <b>Превью рассылки</b>\n\n"
+        f"👥 Получателей: <b>{count}</b>\n"
+        f"🔤 Длина текста: {len(text)} символов\n\n"
+        "<b>Текст:</b>\n"
+        f"{_preview_text(text)}",
+        reply_markup=kb.as_markup(),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data == _BROADCAST_SEND)
+async def on_broadcast_send(callback: CallbackQuery) -> None:
+    """The admin pressed "Отправить" — deliver the message to everyone."""
+    if not settings.is_admin(callback.from_user.id):
+        await callback.answer("⛔ Нет доступа", show_alert=True)
+        return
+
+    text = _pending_broadcasts.pop(callback.from_user.id, None)
+    if not text:
+        await callback.answer("Рассылка не найдена или уже отправлена", show_alert=True)
+        return
+
+    if _bot_ref is None:
+        await callback.answer("Бот недоступен", show_alert=True)
+        _pending_broadcasts[callback.from_user.id] = text
+        return
+
+    await callback.answer("Рассылка запущена…")
+    await callback.message.answer("⏳ Рассылка началась, это займёт некоторое время…")
+
+    try:
+        async with SessionLocal() as session:
+            result = await broadcast_service.send_broadcast(
+                _bot_ref, session, text, admin_id=callback.from_user.id
+            )
+            await session.commit()
+    except Exception as exc:  # pragma: no cover - network / telegram failure
+        log.exception("Broadcast failed")
+        await callback.message.answer(f"❌ Рассылка не удалась: {exc}")
+        return
+
+    await callback.message.answer(
+        "✅ <b>Рассылка завершена</b>\n\n"
+        f"👥 Всего получателей: {result.total}\n"
+        f"📤 Доставлено: {result.sent}\n"
+        f"🚫 Пропущено (заблокировали бота): {result.skipped}",
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data == _BROADCAST_CANCEL)
+async def on_broadcast_cancel(callback: CallbackQuery) -> None:
+    """The admin pressed "Отмена" — drop the pending mailing."""
+    if not settings.is_admin(callback.from_user.id):
+        await callback.answer("⛔ Нет доступа", show_alert=True)
+        return
+
+    _pending_broadcasts.pop(callback.from_user.id, None)
+    await callback.answer("Рассылка отменена")
+    await callback.message.answer("🚫 Рассылка отменена.")
+
+
+@router.message(Command("broadcasts", "рассылки"))
+async def cmd_broadcasts(message: Message) -> None:
+    """ /broadcasts — history of the last mailings. """
+    if not settings.is_admin(message.from_user.id):
+        await message.answer("⛔ Нет доступа")
+        return
+
+    async with SessionLocal() as session:
+        rows = await broadcast_service.list_broadcasts(session, limit=10)
+
+    if not rows:
+        await message.answer("📭 Рассылок пока не было.")
+        return
+
+    lines = ["📢 <b>Последние рассылки</b>", ""]
+    for b in rows:
+        when = b.created_at.strftime("%d.%m.%Y %H:%M") if b.created_at else "—"
+        lines.append(f"🕐 <b>{when}</b>")
+        lines.append(f"📤 Доставлено: {b.sent} из {b.total} (пропущено {b.skipped})")
+        lines.append(f"💬 {_preview_text(b.text, 120)}")
+        lines.append("")
+    await message.answer("\n".join(lines), parse_mode="HTML")
+
+
+@router.message(Command("promo"))
+async def cmd_promo(message: Message) -> None:
+    """ /promo <код> — redeem a promo code.
+
+    For admins the same command creates a promo code:
+    ``/promo <код> <сумма> [лимит] [срок_в_днях]``.
+    """
+    parts = (message.text or "").split()
+    is_admin = settings.is_admin(message.from_user.id)
+
+    if is_admin and len(parts) >= 3:
+        await _admin_create_promo(message, parts)
+        return
+
+    if len(parts) < 2:
+        if is_admin:
+            await message.answer(
+                "Формат: <code>/promo КОД СУММА [ЛИМИТ] [СРОК_В_ДНЯХ]</code>\n"
+                "Пример: <code>/promo WELCOME 10 100 30</code>\n"
+                "• <code>КОД</code> — текст промокода\n"
+                "• <code>СУММА</code> — сколько TON начислить игроку\n"
+                "• <code>ЛИМИТ</code> — сколько раз можно активировать (0 — без лимита)\n"
+                "• <code>СРОК</code> — сколько дней действует (0 — бессрочно)",
+                parse_mode="HTML",
+            )
+        else:
+            await message.answer(
+                "Формат: <code>/promo КОД</code>\n"
+                "Введите промокод, чтобы получить TON на баланс.",
+                parse_mode="HTML",
+            )
+        return
+
+    code = parts[1]
+
+    async with SessionLocal() as session:
+        user = await economy.get_or_create_user(
+            session, message.from_user.id, message.from_user.username
+        )
+        if user.is_banned:
+            await message.answer(
+                "🚫 Вы заблокированы в казино.\n"
+                f"Причина: {user.ban_reason or 'не указана'}"
+            )
+            return
+
+        res = await promo_service.redeem(session, user, code)
+        if res.get("ok"):
+            await session.commit()
+            await message.answer(
+                "🎉 <b>Промокод активирован!</b>\n"
+                f"Начислено: <b>{fmt_ton(res.get('amount', 0))} TON</b>\n"
+                f"Баланс: <b>{fmt_ton(res.get('balance', user.balance))} TON</b>",
+                parse_mode="HTML",
+            )
+        else:
+            await session.rollback()
+            await message.answer(f"❌ {res.get('error')}")
+
+
+async def _admin_create_promo(message: Message, parts: list[str]) -> None:
+    """Create a promo code from ``/promo КОД СУММА [ЛИМИТ] [СРОК]``."""
+    code = parts[1]
+    try:
+        amount = float(parts[2].replace(",", "."))
+    except ValueError:
+        await message.answer("❌ Неверная сумма. Формат: <code>/promo КОД СУММА [ЛИМИТ] [СРОК]</code>", parse_mode="HTML")
+        return
+
+    max_uses = 0
+    if len(parts) > 3:
+        try:
+            max_uses = int(parts[3])
+        except ValueError:
+            await message.answer("❌ Неверный лимит использований")
+            return
+
+    valid_days = 0
+    if len(parts) > 4:
+        try:
+            valid_days = int(parts[4])
+        except ValueError:
+            await message.answer("❌ Неверный срок действия (в днях)")
+            return
+
+    async with SessionLocal() as session:
+        try:
+            promo = await promo_service.create_promo(
+                session, code, amount, max_uses, valid_days
+            )
+        except promo_service.PromoError as exc:
+            await session.rollback()
+            await message.answer(f"❌ {exc}")
+            return
+        await session.commit()
+
+    limit_text = (
+        "без лимита" if not promo.max_uses else f"{promo.max_uses} раз"
+    )
+    expires_text = (
+        "бессрочно"
+        if not promo.expires_at
+        else promo.expires_at.strftime("%d.%m.%Y %H:%M")
+    )
+    await message.answer(
+        "✅ <b>Промокод создан</b>\n\n"
+        f"🎟 Код: <code>{promo.code}</code>\n"
+        f"💰 Начисление: <b>{fmt_ton(promo.amount)} TON</b>\n"
+        f"👥 Лимит: {limit_text}\n"
+        f"⏳ Действует до: {expires_text}\n\n"
+        "Игрок активирует его командой <code>/promo "
+        f"{promo.code}</code>.",
+        parse_mode="HTML",
+    )
+
+
+@router.message(Command("promos", "промокоды"))
+async def cmd_promos(message: Message) -> None:
+    """ /promos — list the active promo codes. Admin only. """
+    if not settings.is_admin(message.from_user.id):
+        await message.answer("⛔ Нет доступа")
+        return
+
+    async with SessionLocal() as session:
+        rows = await promo_service.list_promos(session, only_active=True)
+        if not rows:
+            await message.answer(
+                "🎟 <b>Активных промокодов нет</b>\n\n"
+                "Создать новый: <code>/promo КОД СУММА [ЛИМИТ] [СРОК_В_ДНЯХ]</code>"
+            )
+            return
+
+        lines = ["🎟 <b>Активные промокоды:</b>", ""]
+        for p in rows:
+            limit = "∞" if not p.max_uses else f"{p.uses}/{p.max_uses}"
+            if p.expires_at:
+                expires = p.expires_at.strftime("%d.%m.%Y %H:%M")
+            else:
+                expires = "бессрочно"
+            lines.append(
+                f"<code>{p.code}</code> — {fmt_ton(p.amount)} TON\n"
+                f"   Использовано: {limit} · до: {expires}"
+            )
+        lines.append("")
+        lines.append("Выключить: <code>/promooff КОД</code>")
+        await message.answer("\n".join(lines), parse_mode="HTML")
+
+
+@router.message(Command("promooff", "промоотключить"))
+async def cmd_promooff(message: Message) -> None:
+    """ /promooff <код> — switch a promo code off. Admin only. """
+    if not settings.is_admin(message.from_user.id):
+        await message.answer("⛔ Нет доступа")
+        return
+
+    parts = (message.text or "").split()
+    if len(parts) < 2:
+        await message.answer("Формат: <code>/promooff КОД</code>", parse_mode="HTML")
+        return
+
+    async with SessionLocal() as session:
+        promo = await promo_service.deactivate_promo(session, parts[1])
+        if promo is None:
+            await session.rollback()
+            await message.answer("❌ Промокод не найден")
+            return
+        await session.commit()
+
+    await message.answer(
+        f"🔕 Промокод <code>{promo.code}</code> выключен.\n"
+        "Игроки больше не смогут его активировать.",
+        parse_mode="HTML",
+    )
+
+
 async def set_bot_commands(bot: Bot) -> None:
     await bot.set_my_commands(
         [
@@ -290,8 +608,10 @@ async def set_bot_commands(bot: Bot) -> None:
             BotCommand(command="cases", description="Кейсы"),
             BotCommand(command="games", description="Игры"),
             BotCommand(command="referral", description="Реферальная ссылка"),
+            BotCommand(command="promo", description="Промокод"),
             BotCommand(command="help", description="Помощь"),
             BotCommand(command="admin", description="Админ-панель"),
+            BotCommand(command="broadcast", description="Рассылка всем игрокам"),
         ]
     )
 

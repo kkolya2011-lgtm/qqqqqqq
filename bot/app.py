@@ -16,7 +16,7 @@ from sqlalchemy import select
 
 from bot.core.auth import validate_init_data
 from bot.core.config import BASE_DIR, settings
-from bot.core.db.models import Case, TxType, User
+from bot.core.db.models import Case, PromoCode, TxType, User
 from bot.core.db.session import SessionLocal, init_db
 from bot.core.games import GAMES, plinko
 from bot.core.routes.config import router as config_router
@@ -25,6 +25,7 @@ from bot.core.services import cases as case_service
 from bot.core.services import deposits as deposit_service
 from bot.core.services import economy, fairness
 from bot.core.services import inventory as inventory_service
+from bot.core.services import promo as promo_service
 from bot.core.services import referral as referral_service
 from bot.core.formatting import fmt_ton
 
@@ -926,6 +927,63 @@ async def admin_delete_drop(drop_id: int, tg: dict = Depends(admin_user)) -> dic
         ok = await admin_service.delete_drop(session, drop_id)
         await session.commit()
         return {"deleted": ok}
+
+
+# --------------------------------------------------------------------------
+# Admin: promo codes
+# --------------------------------------------------------------------------
+@app.get("/api/admin/promos")
+async def admin_list_promos(tg: dict = Depends(admin_user)) -> dict:
+    """All promo codes with their current state."""
+    async with SessionLocal() as session:
+        rows = await promo_service.list_promos(session)
+        return {"promos": [promo_service.promo_payload(p) for p in rows]}
+
+
+class PromoCreateBody(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+    amount: float = Field(gt=0)
+    max_uses: int = Field(default=0, ge=0)     # 0 == unlimited
+    valid_days: int = Field(default=0, ge=0)   # 0 == never expires
+    is_active: bool = True
+
+
+@app.post("/api/admin/promos")
+async def admin_create_promo(
+    body: PromoCreateBody, tg: dict = Depends(admin_user)
+) -> dict:
+    """Create a promo code that credits TON to a player's balance."""
+    async with SessionLocal() as session:
+        try:
+            promo = await promo_service.create_promo(
+                session,
+                body.code,
+                body.amount,
+                body.max_uses,
+                body.valid_days,
+                body.is_active,
+            )
+        except promo_service.PromoError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await session.commit()
+        return promo_service.promo_payload(promo)
+
+
+@app.post("/api/admin/promos/{promo_id}/toggle")
+async def admin_toggle_promo(
+    promo_id: int, tg: dict = Depends(admin_user)
+) -> dict:
+    """Switch a promo code on or off."""
+    async with SessionLocal() as session:
+        promo = await session.get(PromoCode, promo_id)
+        if promo is None:
+            raise HTTPException(status_code=404, detail="promo code not found")
+        if promo.is_active:
+            await promo_service.deactivate_promo(session, promo.code)
+        else:
+            await promo_service.activate_promo(session, promo.code)
+        await session.commit()
+        return promo_service.promo_payload(promo)
 
 
 @app.get("/api/admin/settings")
