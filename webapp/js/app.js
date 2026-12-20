@@ -45,10 +45,10 @@ const App = {
 
   applyConfig() {
     if (!this.config) return;
-    const ch = document.getElementById('channelBanner');
-    const cht = document.getElementById('chatBanner');
-    if (ch) ch.href = this.config.channel_url || '#';
-    if (cht) cht.href = this.config.chat_url || '#';
+    const multi = document.getElementById('multiLink');
+    if (multi) multi.href = this.config.multi_link_url
+      || this.config.channel_url
+      || '#';
   },
 
   renderUser() {

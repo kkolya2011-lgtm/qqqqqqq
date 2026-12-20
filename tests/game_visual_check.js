@@ -19,6 +19,11 @@ const CHECKS = {
     'rocket-flame',      // the exhaust flame
     'rocket-meter',      // the multiplier bar
     'rocket-tick',       // the multiplier ticks
+    'rocket-path',       // the diagonal flight path
+  ],
+  shells: [
+    'shell-0.png',       // the glass artwork
+    'shell-2.png',
   ],
   plinko: [
     'plinko-peg',        // the nails

@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # --- Social links (shown in the web app) ---
     CHANNEL_URL: str = "https://t.me/noplayhub"
     CHAT_URL: str = "https://t.me/nosalerchat"
+    # One link that opens both the channel and the chat at once.
+    # Telegram invites look like https://t.me/+AbCdEf — create one in the
+    # channel ("Пригласительные ссылки") and paste it here.
+    MULTI_LINK_URL: str = ""
 
     # --- Database ---
     DATABASE_URL: str = f"sqlite+aiosqlite:///{BASE_DIR / 'data' / 'casino.db'}"

@@ -148,27 +148,27 @@ body { min-height: 100vh; padding-bottom: 90px; }
 }
 .badge.cooling { background: rgba(239, 68, 68, .14); border-color: rgba(239, 68, 68, .38); color: #fca5a5; }
 
-/* ---------- promo banners ---------- */
-.promo-banners { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-.banner {
-  display: flex; align-items: center; justify-content: space-between;
-  background: rgba(21, 26, 38, .8); backdrop-filter: blur(10px);
-  padding: 12px 15px; border-radius: var(--radius);
-  border: 1px solid var(--line); text-decoration: none; color: #fff; transition: .2s;
+/* ---------- promo link (minimal) ---------- */
+.promo-link {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; padding: 11px 14px; border-radius: 12px;
+  background: rgba(21, 26, 38, .55); border: 1px solid var(--line);
+  text-decoration: none; color: #cbd5e1; transition: .2s;
+  backdrop-filter: blur(10px);
 }
-.banner:hover { border-color: var(--accent-glow); }
-.banner-icon {
-  width: 40px; height: 40px; background: var(--accent-glow); border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0;
+.promo-link:hover { border-color: var(--accent-glow); color: #fff; }
+.promo-link-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: var(--green); box-shadow: 0 0 10px var(--green);
+  animation: promoPulse 2.4s ease-in-out infinite;
 }
-.banner-icon svg { width: 22px; height: 22px; fill: #fff; }
-.banner-text { flex: 1; min-width: 0; }
-.banner-text h4 { margin: 0 0 2px; font-size: 14px; font-weight: 800; }
-.banner-text p { margin: 0; font-size: 11px; color: var(--muted); }
-.banner-btn {
-  background: #fff; color: #000; padding: 6px 12px; border-radius: 8px;
-  font-size: 12px; font-weight: 800; flex-shrink: 0;
+@keyframes promoPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .45; transform: scale(.8); }
 }
+.promo-link-text { flex: 1; font-size: 13px; font-weight: 700; }
+.promo-link-arrow { font-size: 14px; color: var(--muted); }
+.promo-link:hover .promo-link-arrow { color: var(--accent-glow); }
 
 /* ---------- game / case cards (image cover, like the original) ---------- */
 .games-grid, .cases-grid {
@@ -277,35 +277,31 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 
 /* shells */
 /* shells */
-.shells-stage { display: flex; justify-content: center; gap: 16px; margin: 20px 0;
-  padding: 22px 12px; border-radius: 18px;
+.shells-stage { display: flex; justify-content: center; align-items: flex-end;
+  gap: 18px; margin: 20px 0; padding: 24px 12px 20px; border-radius: 18px;
   background: radial-gradient(120% 90% at 50% 0%, #1e293b 0%, #0b1220 60%, #05070f 100%);
   border: 1px solid #1e293b; }
 .shell {
-  width: 84px; height: 106px; border-radius: 14px 14px 46px 46px; cursor: pointer;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 38%),
-    linear-gradient(180deg, #60a5fa 0%, #2563eb 45%, #1e3a8a 100%);
-  border: 2px solid #93c5fd; display: flex; align-items: center; justify-content: center;
-  font-size: 38px; transition: transform .25s, box-shadow .25s, border-color .25s;
-  position: relative; overflow: hidden;
-  box-shadow: 0 12px 22px rgba(0,0,0,.55), inset 0 -10px 20px rgba(0,0,0,.35);
+  width: 96px; height: 132px; cursor: pointer;
+  display: flex; align-items: flex-end; justify-content: center;
+  transition: transform .25s, filter .25s; position: relative;
 }
-/* the little highlight on the glass */
-.shell::after { content: ''; position: absolute; left: 12%; top: 8%; width: 22%; height: 46%;
-  border-radius: 50%; background: rgba(255,255,255,.22); filter: blur(6px); transform: rotate(-18deg); }
-.shell:hover { transform: translateY(-6px); border-color: #dbeafe; }
-.shell:active { transform: translateY(-2px) scale(.97); }
-.shell.selected { border-color: var(--green);
-  box-shadow: 0 12px 22px rgba(0,0,0,.55), 0 0 26px rgba(16,185,129,.75); transform: translateY(-8px); }
+.shell img { width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)); }
+.shell:hover { transform: translateY(-8px); filter: brightness(1.12); }
+.shell:active { transform: translateY(-3px) scale(.97); }
+.shell.selected { transform: translateY(-12px); }
+.shell.selected img { filter: drop-shadow(0 12px 20px rgba(0,0,0,.6))
+  drop-shadow(0 0 14px rgba(16,185,129,.9)); }
 .shell.shake { animation: shake .5s infinite alternate; }
 @keyframes shake { from { transform: translateX(-7px) rotate(-3deg); } to { transform: translateX(7px) rotate(3deg); } }
-.shell.has-ball { border-color: var(--green); box-shadow: 0 0 26px rgba(16,185,129,.8);
-  background: linear-gradient(180deg, rgba(16,185,129,.35), #1e3a8a); }
+.shell.has-ball img { filter: drop-shadow(0 12px 20px rgba(0,0,0,.6))
+  drop-shadow(0 0 16px rgba(16,185,129,.95)); }
 .shell.revealed { animation: flip .5s ease; }
 @keyframes flip { to { transform: rotateY(180deg); } }
-/* the ball that was hidden under the shell */
-.shell .ball { font-size: 30px; animation: ballPop .45s cubic-bezier(.2,1.4,.4,1); }
+/* the ball that was hidden under the glass */
+.shell .ball { width: 62px; height: 62px; object-fit: contain;
+  animation: ballPop .45s cubic-bezier(.2,1.4,.4,1); }
 @keyframes ballPop { from { transform: scale(0) translateY(10px); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* crane */
@@ -406,25 +402,25 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 }
 
 /* the ship */
-.rocket-ship { position: absolute; bottom: 10%; left: 8%; width: 46px; height: 84px;
-  transform-origin: 50% 90%; transition: bottom .12s linear, left .12s linear;
+.rocket-ship { position: absolute; bottom: 6%; left: 8%; width: 50px; height: 92px;
+  transform-origin: 50% 50%; transition: bottom .12s linear, left .12s linear;
   filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
 .rocket-svg { width: 100%; height: 100%; display: block; }
 .rocket-ship.flying { animation: rocketShake .28s ease-in-out infinite alternate; }
 .rocket-ship.crashed { animation: rocketCrash .6s forwards; }
 @keyframes rocketShake {
-  from { transform: translate(0, 0) rotate(-2deg); }
-  to   { transform: translate(1.5px, -1.5px) rotate(2deg); }
+  from { transform: translate(-1px, 1px) rotate(26deg); }
+  to   { transform: translate(1.5px, -1.5px) rotate(30deg); }
 }
 @keyframes rocketCrash {
-  0%   { transform: scale(1) rotate(0deg); opacity: 1; }
-  30%  { transform: scale(1.35) rotate(12deg); opacity: 1; }
-  100% { transform: scale(.2) rotate(-25deg); opacity: 0; filter: blur(6px); }
+  0%   { transform: scale(1) rotate(30deg); opacity: 1; }
+  30%  { transform: scale(1.35) rotate(42deg); opacity: 1; }
+  100% { transform: scale(.2) rotate(10deg); opacity: 0; filter: blur(6px); }
 }
 
 /* the flame */
-.rocket-flame { position: absolute; left: 50%; bottom: -14px; width: 16px; height: 22px;
-  margin-left: -8px; border-radius: 50% 50% 60% 60%;
+.rocket-flame { position: absolute; left: 12%; bottom: -16px; width: 16px; height: 24px;
+  border-radius: 50% 50% 60% 60%;
   background: linear-gradient(180deg, #fef08a 0%, #fb923c 45%, #ef4444 100%);
   filter: blur(1px); opacity: 0; transform-origin: top center; }
 .rocket-ship.flying .rocket-flame { opacity: 1; animation: rocketFlame .16s ease-in-out infinite alternate; }
@@ -449,6 +445,18 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 @keyframes rocketBit {
   from { transform: translate(0, 0) scale(1); opacity: 1; }
   to   { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
+}
+
+/* the diagonal flight path */
+.rocket-path {
+  position: absolute; left: 8%; right: 6%; bottom: 6%; height: 62%;
+  pointer-events: none; z-index: 1; opacity: .5;
+}
+.rocket-path::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  background: linear-gradient(to top left,
+    transparent 0%, rgba(56,189,248,.10) 45%, rgba(56,189,248,.30) 100%);
+  clip-path: polygon(0 100%, 100% 0, 100% 4%, 4% 100%);
 }
 
 /* the multiplier */
@@ -788,15 +796,13 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 }
 .plinko-pegs { position: absolute; inset: 0; }
 .plinko-peg {
-  position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
-  border-radius: 50%; background: #475569;
-  box-shadow: 0 1px 3px rgba(0,0,0,.6), inset 0 1px 1px rgba(255,255,255,.25);
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.7));
 }
 .plinko-ball {
-  position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px;
-  border-radius: 50%; z-index: 5;
-  background: radial-gradient(circle at 32% 30%, #fef9c3 0%, #fbbf24 40%, #d97706 100%);
-  box-shadow: 0 0 14px rgba(251,191,36,.75), 0 2px 5px rgba(0,0,0,.5);
+  position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  z-index: 5; object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(251,191,36,.85));
   transition: left .09s linear, top .09s linear;
 }
 .plinko-board.dropping .plinko-ball { animation: plinkoBounce .09s infinite alternate; }
@@ -824,12 +830,13 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 }
 .darts-svg { width: 100%; height: 100%; display: block; }
 .darts-dart {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  font-size: 26px; z-index: 5; transition: left .35s cubic-bezier(.2,.9,.3,1.2),
+  position: absolute; left: 50%; top: 50%; width: 66px; height: 36px;
+  margin: -18px 0 0 -33px; z-index: 5;
+  transition: left .35s cubic-bezier(.2,.9,.3,1.2),
               top .35s cubic-bezier(.2,.9,.3,1.2), transform .35s;
-  filter: drop-shadow(0 3px 6px rgba(0,0,0,.7));
+  filter: drop-shadow(0 3px 8px rgba(0,0,0,.8));
 }
-.darts-dart.hit { transform: translate(-50%, -50%) rotate(28deg) scale(1.15); }
+.darts-dart.hit { transform: rotate(24deg) scale(1.12); }
 .darts-ring-label {
   position: absolute; left: 0; right: 0; bottom: -6px; text-align: center;
   font-size: 14px; font-weight: 800; color: #94a3b8;

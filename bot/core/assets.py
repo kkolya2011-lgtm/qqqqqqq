@@ -3,7 +3,6 @@ from __future__ import annotations
 
 IMAGES: dict[str, str] = {
     'bear.png': '/webapp/img/bear.png',
-    'case-05.png': '/webapp/img/case-05.png',
     'case-1.png': '/webapp/img/case-1.png',
     'case-10.png': '/webapp/img/case-10.png',
     'case-15.png': '/webapp/img/case-15.png',
@@ -14,11 +13,15 @@ IMAGES: dict[str, str] = {
     'cat.png': '/webapp/img/cat.png',
     'egg.png': '/webapp/img/egg.png',
     'game-crane.png': '/webapp/img/game-crane.png',
+    'game-darts.png': '/webapp/img/game-darts.png',
     'game-mines.png': '/webapp/img/game-mines.png',
+    'game-plinko.png': '/webapp/img/game-plinko.png',
     'game-rocket.png': '/webapp/img/game-rocket.png',
     'game-roulette.png': '/webapp/img/game-roulette.png',
+    'game-rps.png': '/webapp/img/game-rps.png',
     'game-shells.png': '/webapp/img/game-shells.png',
     'game-upgrader.png': '/webapp/img/game-upgrader.png',
+    'game-wheel.png': '/webapp/img/game-wheel.png',
     'gram.png': '/webapp/img/gram.png',
     'hat.png': '/webapp/img/hat.png',
     'heart.png': '/webapp/img/heart.png',
@@ -30,4 +33,13 @@ IMAGES: dict[str, str] = {
     'shard.png': '/webapp/img/shard.png',
     'snake.png': '/webapp/img/snake.png',
     'ton.png': '/webapp/img/ton.png',
+    # in-game artwork
+    'ball.png': '/webapp/img/ball.png',
+    'dart.png': '/webapp/img/dart.png',
+    'plinko-ball.png': '/webapp/img/plinko-ball.png',
+    'plinko-peg.png': '/webapp/img/plinko-peg.png',
+    'shell-0.png': '/webapp/img/shell-0.png',
+    'shell-1.png': '/webapp/img/shell-1.png',
+    'shell-2.png': '/webapp/img/shell-2.png',
+    'wheel-hub.png': '/webapp/img/wheel-hub.png',
 }

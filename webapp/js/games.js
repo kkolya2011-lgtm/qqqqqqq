@@ -134,9 +134,9 @@ const Games = {
     stage.innerHTML = `
       ${this._betBlock()}
       <div class="shells-stage" id="shellsStage">
-        <div class="shell" data-shell="0">🥛</div>
-        <div class="shell" data-shell="1">🥛</div>
-        <div class="shell" data-shell="2">🥛</div>
+        <div class="shell" data-shell="0"><img src="/webapp/img/shell-0.png" alt="Стакан"></div>
+        <div class="shell" data-shell="1"><img src="/webapp/img/shell-1.png" alt="Стакан"></div>
+        <div class="shell" data-shell="2"><img src="/webapp/img/shell-2.png" alt="Стакан"></div>
       </div>
       <button class="btn btn-primary btn-lg" id="shellsPlay">Играть</button>
       <div class="modal-hint muted">Угадай наперсток с шариком — шанс 2 из 3</div>
@@ -169,7 +169,7 @@ const Games = {
         shells.forEach(s => s.classList.add('revealed'));
         await new Promise(r => setTimeout(r, 400));
         shells[reveal.ball].classList.add('has-ball');
-        shells[reveal.ball].innerHTML = '<span class="ball">🔴</span>';
+        shells[reveal.ball].innerHTML = '<img class="ball" src="/webapp/img/ball.png" alt="">';
 
         App.updateBalance(reveal.balance);
         Win.show({
@@ -364,6 +364,7 @@ const Games = {
       <div class="rocket-stage" id="rocketStage">
         <div class="rocket-sky" id="rocketSky"></div>
         <div class="rocket-hill"></div>
+        <div class="rocket-path"></div>
         <div class="rocket-trail" id="rocketTrail"></div>
         <div class="rocket-ship" id="rocketShip">
           <div class="rocket-flame"></div>
@@ -465,6 +466,9 @@ const Games = {
           multEl.classList.add('boom');
           multEl.textContent = '💥';
           boomEl.classList.add('active');
+          // Put the explosion where the rocket actually is.
+          boomEl.style.left = shipEl.style.left || '12%';
+          boomEl.style.bottom = shipEl.style.bottom || '26%';
           const bits = [];
           for (let i = 0; i < 26; i++) {
             const a = (Math.PI * 2 * i) / 26 + Math.random() * 0.3;
@@ -483,19 +487,26 @@ const Games = {
           multEl.textContent = 'x' + shown.toFixed(2);
           btn.textContent = 'Забрать (x' + shown.toFixed(2) + ')';
 
-          // The rocket climbs the stage; the curve slows down as it grows.
+          // The rocket flies across the stage, from the bottom-left corner to
+          // the top-right one.  The curve slows down as the multiplier grows.
           const progress = Math.min(1, (shown - 1) / 9.9);
-          shipEl.style.bottom = (10 + progress * 62).toFixed(1) + '%';
-          shipEl.style.left = (8 + progress * 6).toFixed(1) + '%';
-          shipEl.style.transform = `rotate(${(progress * 6 - 3).toFixed(1)}deg) scale(${(1 + progress * 0.25).toFixed(2)})`;
+          const eased = 1 - Math.pow(1 - progress, 1.55);
+          const left = 8 + eased * 78;
+          const bottom = 6 + eased * 62;
+          shipEl.style.left = left.toFixed(2) + '%';
+          shipEl.style.bottom = bottom.toFixed(2) + '%';
+          // It tilts into the direction of the flight.
+          const tilt = 28 + eased * 14;
+          shipEl.style.transform =
+            `rotate(${tilt.toFixed(1)}deg) scale(${(1 + eased * 0.22).toFixed(2)})`;
           meterEl.style.width = (progress * 100).toFixed(1) + '%';
 
           // Exhaust trail.
           trailEl.insertAdjacentHTML(
             'afterbegin',
-            `<i class="rocket-puff" style="--x:${shipEl.style.left};--y:${shipEl.style.bottom}"></i>`
+            `<i class="rocket-puff" style="--x:${left.toFixed(2)}%;--y:${bottom.toFixed(2)}%"></i>`
           );
-          if (trailEl.children.length > 16) trailEl.lastChild.remove();
+          if (trailEl.children.length > 18) trailEl.lastChild.remove();
 
           const crashAt = 1.1 + Math.pow(Math.random(), 2.2) * 8;
           if (mult >= crashAt) {
@@ -715,7 +726,7 @@ const Games = {
       ${this._betBlock()}
       <div class="plinko-board" id="plinkoBoard">
         <div class="plinko-pegs" id="plinkoPegs"></div>
-        <div class="plinko-ball" id="plinkoBall"></div>
+        <img class="plinko-ball" id="plinkoBall" src="/webapp/img/plinko-ball.png" alt="">
         <div class="plinko-slots" id="plinkoSlots"></div>
       </div>
       <button class="btn btn-green btn-lg" id="plinkoPlay">Бросить шарик</button>
@@ -729,7 +740,7 @@ const Games = {
       const count = r + 2;
       for (let c = 0; c < count; c++) {
         const left = ((c + 1) / (count + 1)) * 100;
-        html += `<i class="plinko-peg" style="left:${left.toFixed(2)}%;top:${(r * 8.6 + 6).toFixed(2)}%"></i>`;
+        html += `<img class="plinko-peg" src="/webapp/img/plinko-peg.png" alt="" style="left:${left.toFixed(2)}%;top:${(r * 8.6 + 6).toFixed(2)}%">`;
       }
     }
     pegs.innerHTML = html;
@@ -820,7 +831,7 @@ const Games = {
             <line x1="71" y1="-71" x2="-71" y2="71"/>
           </g>
         </svg>
-        <div class="darts-dart" id="dartsDart">🎯</div>
+        <img class="darts-dart" id="dartsDart" src="/webapp/img/dart.png" alt="">
         <div class="darts-ring-label" id="dartsLabel"></div>
       </div>
       <button class="btn btn-green btn-lg" id="dartsPlay">Бросить дротик</button>
@@ -898,8 +909,7 @@ const Games = {
         <svg viewBox="-110 -110 220 220" class="wheel-svg" id="wheelSvg">
           <circle cx="0" cy="0" r="104" fill="#0f172a" stroke="#334155" stroke-width="3"/>
           ${wedges}
-          <circle cx="0" cy="0" r="18" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-          <circle cx="0" cy="0" r="6" fill="#22d3ee"/>
+          <image href="/webapp/img/wheel-hub.png" x="-32" y="-32" width="64" height="64"/>
         </svg>
         <div class="wheel-glow" id="wheelGlow"></div>
       </div>

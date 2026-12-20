@@ -11,9 +11,12 @@ router = APIRouter(prefix="/api", tags=["config"])
 @router.get("/config")
 async def public_config() -> dict:
     """Settings the frontend needs before the user is authenticated."""
+    # Without a multi link the frontend falls back to the channel.
+    multi = settings.MULTI_LINK_URL or settings.CHANNEL_URL
     return {
         "channel_url": settings.CHANNEL_URL,
         "chat_url": settings.CHAT_URL,
+        "multi_link_url": multi,
         "wallet": settings.WALLET,
         "min_bet": settings.MIN_BET,
         "max_bet": settings.MAX_BET,

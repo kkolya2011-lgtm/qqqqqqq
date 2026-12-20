@@ -74,7 +74,16 @@ def main() -> None:
 
     print("\n=== Every file in img/ is referenced ===")
     used = {p.rsplit("/", 1)[-1] for p in refs}
+    # These are uploaded to BotFather, not used by the page itself.
+    external = {
+        "webapp-icon.png",
+        "webapp-icon-512.png",
+        "webapp-photo-640x360.png",
+    }
     for img in sorted(IMG_DIR.glob("*.png")):
+        if img.name in external:
+            print(f"  PASS  {img.name:<24} external (BotFather)")
+            continue
         check(f"{img.name:<24} used", img.name in used, "unused")
 
     print(f"\n  PASSED: {len(FAILED) == 0}   FAILED: {len(FAILED)}")
