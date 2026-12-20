@@ -85,7 +85,14 @@
   <section id="tab-deposit" class="tab-panel">
     <div class="section-head"><h2>Пополнить баланс</h2></div>
 
-    <div class="dep-methods" id="depMethods"></div>
+    <div class="profile-box">
+      <h3 style="margin:0 0 12px;font-size:15px">💳 Пополнение баланса</h3>
+      <div class="muted" style="margin-bottom:12px;font-size:12px;line-height:1.5">
+        ⭐ Звёзды зачисляются автоматически. Переводы TON проверяются автоматически —
+        нажмите «Я оплатил», как только переведёте. СБП подтверждает админ.
+      </div>
+      <div class="dep-methods" id="depMethods"></div>
+    </div>
 
     <div class="profile-box" id="depForm" style="display:none">
       <h3 style="margin:0 0 12px;font-size:15px" id="depFormTitle">Сумма пополнения</h3>
@@ -105,6 +112,7 @@
       </div>
       <div id="depPayText" class="muted" style="line-height:1.6"></div>
       <button class="btn btn-primary" id="depStarsBtn" style="width:100%;margin-top:12px;display:none">ОПЛАТИТЬ ЗВЁЗДАМИ</button>
+      <button class="btn btn-secondary" id="depCheckBtn" style="width:100%;margin-top:8px;display:none">✅ Я ОПЛАТИЛ — ПРОВЕРИТЬ</button>
       <a class="btn btn-secondary" id="depLinkBtn" style="width:100%;margin-top:8px;display:none" target="_blank" rel="noopener">ОТКРЫТЬ ССЫЛКУ</a>
     </div>
 
@@ -250,7 +258,7 @@
 <script>
   window.Telegram = {
     WebApp: {
-      initData: "auth_date=1797720953&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=e85913eb9569751af9661aa5010d7442958ed4f7f304b0c3b9ec8213350c516b",
+      initData: "auth_date=1797781211&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=a99392cf044c68f3c5fb564c7888bac2a77dc76851d8c8fe3064065b33451d0d",
       ready() {}, expand() {}, close() {},
       setHeaderColor() {}, setBackgroundColor() {},
       enableClosingConfirmation() {},

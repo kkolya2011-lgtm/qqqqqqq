@@ -1,4 +1,4 @@
-"""Deposits / top-ups: Telegram Stars, Telegram Gram, СБП and direct TON.
+"""Deposits / top-ups: Telegram Stars, СБП and direct TON.
 
 Flow
 ----
@@ -29,25 +29,15 @@ from bot.core.services import economy
 
 # --- payment methods ------------------------------------------------------- #
 METHOD_STARS = "stars"
-METHOD_GRAM = "gram"
 METHOD_SBP = "sbp"
 METHOD_TON = "ton"
 
-METHODS = (METHOD_STARS, METHOD_GRAM, METHOD_SBP, METHOD_TON)
+METHODS = (METHOD_STARS, METHOD_SBP, METHOD_TON)
 
 METHOD_LABELS = {
     METHOD_STARS: "Telegram Stars",
-    METHOD_GRAM: "Telegram Gram",
     METHOD_SBP: "СБП",
     METHOD_TON: "TON",
-}
-
-# currency the player actually sends, and how many units make one TON
-CURRENCY_UNITS_PER_TON = {
-    METHOD_STARS: None,   # filled from settings at call time
-    METHOD_GRAM: None,
-    METHOD_SBP: None,
-    METHOD_TON: None,
 }
 
 
@@ -75,8 +65,6 @@ def _rate_for(method: str) -> float:
     """How many TON one unit of the source currency buys."""
     if method == METHOD_STARS:
         return settings.STAR_RATE
-    if method == METHOD_GRAM:
-        return settings.GRAM_RATE
     if method == METHOD_SBP:
         # SBP is paid in roubles, so 1 TON costs SBP_RUB_PER_TON roubles
         return 1.0 / settings.SBP_RUB_PER_TON if settings.SBP_RUB_PER_TON else 0.0
@@ -88,7 +76,6 @@ def _rate_for(method: str) -> float:
 def _currency_for(method: str) -> str:
     return {
         METHOD_STARS: "STAR",
-        METHOD_GRAM: "GRAM",
         METHOD_SBP: "RUB",
         METHOD_TON: "TON",
     }[method]
@@ -98,8 +85,6 @@ def _bonus_percent_for(method: str) -> float:
     base = settings.DEPOSIT_BONUS
     if method == METHOD_STARS:
         base += settings.STARS_BONUS_PERCENT
-    elif method == METHOD_GRAM:
-        base += settings.GRAM_BONUS_PERCENT
     elif method == METHOD_SBP:
         base += settings.SBP_BONUS_PERCENT
     return base
@@ -120,8 +105,8 @@ def quote(method: str, amount_ton: float) -> DepositQuote:
         raise DepositError("Способ пополнения временно недоступен")
 
     paid = amount_ton / rate
-    # Stars and Gram are integers; roubles are rounded up to whole units
-    if method in (METHOD_STARS, METHOD_GRAM):
+    # Stars and roubles are whole units
+    if method == METHOD_STARS:
         paid = math.ceil(paid)
     elif method == METHOD_SBP:
         paid = math.ceil(paid)
@@ -228,15 +213,6 @@ def payment_instructions(method: str, q: DepositQuote) -> dict:
             "currency": "XTR",
             "amount": int(q.paid_amount),
             "note": "Telegram Stars списываются прямо в Telegram.",
-        }
-    if method == METHOD_GRAM:
-        return {
-            "kind": "manual",
-            "title": "Telegram Gram",
-            "description": f"Отправьте {int(q.paid_amount)} грамм в @noplayrobot",
-            "currency": "GRAM",
-            "amount": int(q.paid_amount),
-            "note": "После отправки админ подтвердит пополнение.",
         }
     if method == METHOD_SBP:
         phone = settings.SBP_PHONE

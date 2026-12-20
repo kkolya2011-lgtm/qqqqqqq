@@ -22,7 +22,6 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{DB.as_posix()}"
 os.environ.setdefault("BOT_TOKEN", "123:fake")
 os.environ.setdefault("ADMIN_IDS", "1")
 os.environ["STAR_RATE"] = "0.02"
-os.environ["GRAM_RATE"] = "0.005"
 os.environ["SBP_RUB_PER_TON"] = "120"
 os.environ["MIN_DEPOSIT"] = "1"
 os.environ["MAX_DEPOSIT"] = "1000"
@@ -49,10 +48,6 @@ async def main() -> None:
     check("stars currency is STAR", q.currency == "STAR", q.currency)
     check("stars credit 1 TON", q.amount_ton == 1.0, str(q.amount_ton))
 
-    q = dep.quote(dep.METHOD_GRAM, 1.0)
-    check("1 TON costs 200 gram", q.paid_amount == 200, str(q.paid_amount))
-    check("gram currency is GRAM", q.currency == "GRAM", q.currency)
-
     q = dep.quote(dep.METHOD_SBP, 1.0)
     check("1 TON costs 120 RUB", q.paid_amount == 120, str(q.paid_amount))
     check("sbp currency is RUB", q.currency == "RUB", q.currency)
@@ -72,6 +67,16 @@ async def main() -> None:
         check("unknown method rejected", False)
     except dep.DepositError:
         check("unknown method rejected", True)
+
+    print("\n=== Gram is gone ===")
+    check("no gram method", not hasattr(dep, "METHOD_GRAM"))
+    check("gram not in METHODS", "gram" not in dep.METHODS)
+    check("exactly 3 methods", len(dep.METHODS) == 3, str(dep.METHODS))
+    try:
+        dep.quote("gram", 1.0)
+        check("gram quote rejected", False)
+    except dep.DepositError:
+        check("gram quote rejected", True)
 
     print("\n=== Payment instructions ===")
     ins = dep.payment_instructions(dep.METHOD_SBP, dep.quote(dep.METHOD_SBP, 2.0))

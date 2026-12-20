@@ -59,12 +59,10 @@ class Settings(BaseSettings):
     # --- Deposits (top-up) ---
     # How many TON one unit of each currency is worth.
     STAR_RATE: float = 0.02        # 1 Telegram Star  -> 0.02 TON
-    GRAM_RATE: float = 0.005       # 1 Telegram Gram -> 0.005 TON
     # СБП is paid in roubles; 1 TON is worth this many roubles.
     SBP_RUB_PER_TON: float = 120.0
     SBP_BONUS_PERCENT: float = 0.0  # extra % credited on top for СБП
     STARS_BONUS_PERCENT: float = 0.0
-    GRAM_BONUS_PERCENT: float = 0.0
     MIN_DEPOSIT: float = 1.0        # minimum TON per top-up
     MAX_DEPOSIT: float = 1000.0     # maximum TON per top-up
     DEPOSIT_BONUS: float = 0.0      # default bonus % for every method

@@ -52,9 +52,14 @@ def _webapp_kb(label: str = "🎮 Открыть казино") -> InlineKeyboar
     return kb.as_markup()
 
 
-@router.message(CommandStart(deep_link=True))
+@router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject) -> None:
-    """Handle /start, including the referral deep link."""
+    """Handle /start, including the referral deep link.
+
+    The filter must NOT be built with ``deep_link=True`` — that variant
+    rejects a plain ``/start`` ("Deep-link was missing"), so the bot would
+    stay silent on the most common command.
+    """
     payload = (command.args or "").strip()
     ref_code = None
     if payload.startswith("ref_"):
@@ -96,8 +101,9 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
 
 
 def fmt_ton(value: float | int) -> str:
-    v = float(value or 0)
-    return f"{v:.4f}".rstrip("0").rstrip(".") if v % 1 else f"{int(v)}"
+    from bot.core.formatting import fmt_ton as _fmt
+
+    return _fmt(value)
 
 
 @router.message(Command("balance", "баланс"))
@@ -299,7 +305,6 @@ async def cmd_deposit(message: Message) -> None:
         "💳 <b>Пополнение баланса</b>",
         "",
         f"⭐ <b>Telegram Stars</b> — {int(q.paid_amount)} ⭐ = {fmt_ton(q.amount_ton)} TON",
-        f"💠 <b>Telegram Gram</b> — {int(q.amount_ton / settings.GRAM_RATE)} 💠 = {fmt_ton(q.amount_ton)} TON",
         f"🏦 <b>СБП</b> — {int(q.amount_ton * settings.SBP_RUB_PER_TON)} ₽ = {fmt_ton(q.amount_ton)} TON",
         f"🪙 <b>TON</b> — кошелёк <code>{settings.WALLET}</code>",
         "",

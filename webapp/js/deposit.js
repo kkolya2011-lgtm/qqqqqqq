@@ -21,7 +21,7 @@ const Deposit = {
   renderMethods() {
     const grid = document.getElementById('depMethods');
     grid.innerHTML = '';
-    const icons = { stars: '⭐', gram: '💠', sbp: '🏦', ton: '🪙' };
+    const icons = { stars: '⭐', sbp: '🏦', ton: '🪙' };
     for (const m of this.methods) {
       const el = document.createElement('button');
       el.className = 'dep-method';
@@ -71,8 +71,7 @@ const Deposit = {
       el.innerHTML = `К оплате: <b>${rub} ₽</b> · начислим <b>${fmt(amount)} TON</b>`;
     } else if (m.rate_per_ton) {
       const units = Math.ceil(amount / m.rate_per_ton);
-      const sym = m.currency === 'STAR' ? '⭐' : '💠';
-      el.innerHTML = `К оплате: <b>${units} ${sym}</b> · начислим <b>${fmt(amount)} TON</b>`;
+      el.innerHTML = `К оплате: <b>${units} ⭐</b> · начислим <b>${fmt(amount)} TON</b>`;
     } else {
       el.innerHTML = `Начислим <b>${fmt(amount)} TON</b>`;
     }
@@ -109,12 +108,14 @@ const Deposit = {
     const qrWrap = document.getElementById('depQrWrap');
     const qrImg = document.getElementById('depQr');
     const starsBtn = document.getElementById('depStarsBtn');
+    const checkBtn = document.getElementById('depCheckBtn');
     const linkBtn = document.getElementById('depLinkBtn');
     const text = document.getElementById('depPayText');
 
     starsBtn.style.display = 'none';
     linkBtn.style.display = 'none';
     qrWrap.style.display = 'none';
+    checkBtn.style.display = 'none';
 
     if (ins.kind === 'stars_invoice') {
       text.innerHTML = `Оплата <b>${ins.amount} ⭐</b> за <b>${fmt(d.amount_ton)} TON</b>.<br>${esc(ins.note || '')}`;
@@ -128,6 +129,8 @@ const Deposit = {
       }
       linkBtn.href = ins.qr_payload || '#';
       linkBtn.style.display = ins.qr_payload ? '' : 'none';
+      checkBtn.style.display = '';
+      checkBtn.onclick = () => this.verifyPayment(d);
     } else {
       text.innerHTML = `${esc(ins.description)}<br><br><span class="muted">${esc(ins.note || '')}</span>`;
       if (ins.wallet) {
@@ -137,6 +140,31 @@ const Deposit = {
         qrImg.src = API.qrUrl(ins.qr_payload);
         qrWrap.style.display = '';
       }
+      checkBtn.style.display = '';
+      checkBtn.onclick = () => this.verifyPayment(d);
+    }
+  },
+
+  async verifyPayment(d) {
+    const btn = document.getElementById('depCheckBtn');
+    btn.disabled = true;
+    btn.textContent = 'ПРОВЕРЯЕМ...';
+    try {
+      const res = await API.verifyDeposit(d.id);
+      if (res.credited) {
+        toast('Оплата получена, баланс пополнен!', 'ok');
+        btn.style.display = 'none';
+        this.renderHistory();
+        if (typeof App !== 'undefined' && App.loadMe) await App.loadMe();
+        else location.reload();
+      } else {
+        toast(res.detail || 'Платёж пока не найден', 'error');
+      }
+    } catch (e) {
+      toast(e.message || 'Ошибка проверки', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ Я ОПЛАТИЛ — ПРОВЕРИТЬ';
     }
   },
 

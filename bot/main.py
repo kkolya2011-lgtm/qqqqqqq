@@ -101,6 +101,7 @@ async def main() -> None:
     if settings.BOT_TOKEN:
         tasks.append(asyncio.create_task(start_bot(), name="bot"))
     tasks.append(asyncio.create_task(_keepalive(), name="keepalive"))
+    tasks.append(asyncio.create_task(_auto_payments(), name="auto_payments"))
 
     try:
         # The web server must stay up even if the Telegram side fails, so the
@@ -129,6 +130,18 @@ async def _supervise(task: asyncio.Task) -> None:
         raise
     except Exception as exc:  # pragma: no cover
         log.error("Background task %s crashed: %s", task.get_name(), exc)
+
+
+async def _auto_payments() -> None:
+    """Watch the wallet and credit TON deposits without an admin pressing a button."""
+    from bot.core.services import auto_payments
+
+    try:
+        await auto_payments.run_forever()
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # pragma: no cover
+        log.error("Auto payment checker crashed: %s", exc)
 
 
 async def _keepalive() -> None:

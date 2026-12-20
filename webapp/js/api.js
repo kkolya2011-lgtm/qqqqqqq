@@ -68,6 +68,7 @@ const API = {
   depositMethods()   { return this.request('/api/deposits/methods'); },
   createDeposit(m, a) { return this.request('/api/deposits/create', { method: 'POST', body: { method: m, amount: a } }); },
   depositInvoice(id)  { return this.request(`/api/deposits/${id}/invoice`, { method: 'POST' }); },
+  verifyDeposit(id)   { return this.request(`/api/deposits/${id}/verify`, { method: 'POST' }); },
   myDeposits()       { return this.request('/api/deposits'); },
   qrUrl(payload)     { return `/api/deposits/qr?payload=${encodeURIComponent(payload)}`; },
 };

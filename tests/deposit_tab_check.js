@@ -27,6 +27,9 @@ titles.forEach((t) => console.log('   method:', t));
 const rates = [...out.matchAll(/class="dep-method-rate">([^<]+)</g)].map((m) => m[1].trim());
 rates.forEach((r) => console.log('   rate  :', r));
 
-const ok = out.includes('data-tab="deposit"') && count(/class="dep-method"/g) === 4;
+const ok =
+  out.includes('data-tab="deposit"') &&
+  count(/class="dep-method"/g) === 3 &&
+  !out.includes('Telegram Gram');
 console.log('\n' + (ok ? 'OK' : 'UNEXPECTED'));
 process.exit(ok ? 0 : 1);

@@ -69,7 +69,7 @@ const Cases = {
       d.innerHTML = item.image
         ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
         : esc(item.emoji || '🎁');
-      d.title = `${item.name} — ${item.chance}% · ${fmt(item.value)} TON`;
+      d.title = `${item.name} — ${fmt(item.value)} TON`;
       preview.appendChild(d);
     }
 
@@ -77,9 +77,12 @@ const Cases = {
     btn.textContent = c.is_free ? 'Открыть бесплатно' : `Открыть за ${fmt(c.price)} TON`;
     btn.dataset.slug = c.slug;
 
+    // Drop chances are not shown to players — only the description and the
+    // list of possible drops.
     document.getElementById('modalCaseHint').textContent =
-      'Шансы: ' + (c.items || [])
-        .map(i => `${i.name} ${i.chance > 0 ? i.chance + '%' : 'выключен'}`)
+      'Возможные дропы: ' + (c.items || [])
+        .filter(i => i.chance > 0)
+        .map(i => i.name)
         .join(' · ');
 
     const desc = document.getElementById('modalCaseDesc');

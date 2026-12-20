@@ -230,6 +230,9 @@ class Deposit(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
     payload: Mapped[str | None] = mapped_column(Text, nullable=True)
     admin_note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # Hash of the incoming TON transfer, used to detect the payment
+    # automatically instead of waiting for an admin to confirm it.
+    tx_hash: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     credited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -243,7 +246,7 @@ class GachaDrop(Base):
     name: Mapped[str] = mapped_column(String(128))
     emoji: Mapped[str] = mapped_column(String(16), default="🗑")
     image: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    value: Mapped[int] = mapped_column(BigInteger, default=0)
+    value: Mapped[float] = mapped_column(Float, default=0.0)
     chance: Mapped[float] = mapped_column(Float, default=10.0)
     tier: Mapped[str] = mapped_column(String(16), default="trash")  # trash|common|rare|epic|legend
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

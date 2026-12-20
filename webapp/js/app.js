@@ -64,6 +64,13 @@ const App = {
     document.getElementById('balance').textContent = fmt(b);
   },
 
+  async loadMe() {
+    try {
+      this.user = await API.me();
+      this.renderUser();
+    } catch (e) { /* keep the old balance */ }
+  },
+
   bindUI() {
     // tabs (top + bottom nav share the same data-tab attribute)
     document.querySelectorAll('[data-tab]').forEach(tab => {

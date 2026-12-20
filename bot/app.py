@@ -25,6 +25,7 @@ from bot.core.services import cases as case_service
 from bot.core.services import deposits as deposit_service
 from bot.core.services import economy, fairness
 from bot.core.services import referral as referral_service
+from bot.core.formatting import fmt_ton
 
 logging.basicConfig(
     level=logging.INFO,
@@ -323,7 +324,6 @@ async def deposit_methods(tg: dict = Depends(current_user)) -> dict:
     for m in deposit_service.METHODS:
         rate = {
             deposit_service.METHOD_STARS: settings.STAR_RATE,
-            deposit_service.METHOD_GRAM: settings.GRAM_RATE,
         }.get(m)
         methods.append(
             {
@@ -333,7 +333,6 @@ async def deposit_methods(tg: dict = Depends(current_user)) -> dict:
                 "rate_per_ton_rub": settings.SBP_RUB_PER_TON,
                 "currency": {
                     deposit_service.METHOD_STARS: "STAR",
-                    deposit_service.METHOD_GRAM: "GRAM",
                     deposit_service.METHOD_SBP: "RUB",
                     deposit_service.METHOD_TON: "TON",
                 }[m],
@@ -430,6 +429,41 @@ async def deposit_invoice(
         raise HTTPException(status_code=502, detail=f"Telegram не принял инвойс: {exc}") from exc
 
     return {"invoice_sent": True, "deposit_id": dep.id, "stars": stars}
+
+
+@app.post("/api/deposits/{deposit_id}/verify")
+async def deposit_verify(
+    deposit_id: int, tg: dict = Depends(current_user)
+) -> dict:
+    """Ask the server to check whether the payment for this deposit arrived.
+
+    For a TON transfer the wallet is inspected for a matching incoming
+    transaction, so the balance is credited without an admin in the loop.
+    """
+    from bot.core.services import auto_payments
+
+    async with SessionLocal() as session:
+        dep = await deposit_service.get_deposit(session, deposit_id)
+        if dep is None:
+            raise HTTPException(status_code=404, detail="Пополнение не найдено")
+        if dep.status == "credited":
+            return {"credited": True, "deposit_id": dep.id, "amount": dep.amount}
+        user_id = dep.user_id
+
+    credited = await auto_payments.check_once()
+
+    async with SessionLocal() as session:
+        dep = await deposit_service.get_deposit(session, deposit_id)
+        if dep is None:
+            raise HTTPException(status_code=404, detail="Пополнение не найдено")
+        if dep.id in credited or dep.status == "credited":
+            return {"credited": True, "deposit_id": dep.id, "amount": dep.amount}
+        return {
+            "credited": False,
+            "deposit_id": dep.id,
+            "amount": dep.amount,
+            "detail": "Платёж пока не найден. Если вы оплатили — попробуйте через минуту.",
+        }
 
 
 @app.get("/api/deposits")
