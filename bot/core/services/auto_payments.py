@@ -46,8 +46,13 @@ def _normalise(amount: float) -> float:
 
 
 async def _fetch_incoming(wallet: str, since: datetime) -> list[dict]:
-    """Incoming transfers to the wallet, newest first."""
-    url = f"{TON_API}/v2/accounts/{wallet}/transactions"
+    """Incoming transfers to the wallet.
+
+    Uses the public ``tonapi.io`` account-events feed: every event carries a
+    list of actions, and a ``TonTransfer`` action describes one incoming
+    transfer (amount in nanotons plus the comment).
+    """
+    url = f"{TON_API}/v2/accounts/{wallet}/events"
     params = {"limit": 50}
     try:
         async with httpx.AsyncClient(timeout=25) as client:
@@ -59,23 +64,26 @@ async def _fetch_incoming(wallet: str, since: datetime) -> list[dict]:
         return []
 
     out: list[dict] = []
-    for tx in data.get("transactions", []) or []:
-        if tx.get("in_msg") is None:
-            continue  # outgoing
-        ts = tx.get("now") or tx.get("utime")
+    for event in data.get("events", []) or []:
+        ts = event.get("timestamp")
         if ts:
             when = datetime.fromtimestamp(ts, tz=timezone.utc)
             if when < since:
                 continue
-        in_msg = tx.get("in_msg") or {}
-        amount = (in_msg.get("value") or 0) / 1_000_000_000  # nanotons -> TON
-        out.append(
-            {
-                "hash": tx.get("hash") or "",
-                "amount": amount,
-                "comment": in_msg.get("message") or "",
-            }
-        )
+        for action in event.get("actions", []) or []:
+            if action.get("type") != "TonTransfer":
+                continue
+            transfer = action.get("TonTransfer") or {}
+            recipient = (transfer.get("recipient") or {}).get("address", "")
+            amount = (transfer.get("amount") or 0) / 1_000_000_000  # nanotons -> TON
+            out.append(
+                {
+                    "hash": event.get("event_id") or "",
+                    "amount": amount,
+                    "comment": transfer.get("comment") or "",
+                    "recipient": recipient,
+                }
+            )
     return out
 
 
