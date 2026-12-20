@@ -89,15 +89,30 @@ async def cmd_start(message: Message, command: CommandObject) -> None:
             elif res.get("error") not in ("Реферальный код уже использован",):
                 await message.answer(f"⚠️ {res.get('error')}", parse_mode="HTML")
 
-        await message.answer(
+        # The welcome banner is a real photo, so the message goes out as a
+        # picture with the text as its caption.
+        caption = (
             "🎰 <b>Добро пожаловать в NoSaler Casino!</b>\n\n"
             f"💰 Баланс: <b>{fmt_ton(user.balance)}</b> TON\n"
             f"🎁 Бесплатный кейс — раз в {settings.FREE_CASE_COOLDOWN_HOURS} ч.\n"
             f"👥 Твой реферальный код: <code>{user.referral_code}</code>\n\n"
-            "Открывай кейсы, играй в 6 игр и выводи TON.",
-            reply_markup=_webapp_kb(),
-            parse_mode="HTML",
+            "Открывай кейсы, играй в 6 игр и выводи TON."
         )
+        banner = f"{settings.WEBAPP_URL.rstrip('/')}/webapp/img/welcome.jpg"
+        try:
+            await message.answer_photo(
+                banner,
+                caption=caption,
+                reply_markup=_webapp_kb(),
+                parse_mode="HTML",
+            )
+        except Exception as exc:
+            log.warning("Could not send the welcome banner (%s), sending text", exc)
+            await message.answer(
+                caption,
+                reply_markup=_webapp_kb(),
+                parse_mode="HTML",
+            )
 
 
 def fmt_ton(value: float | int) -> str:

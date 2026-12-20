@@ -155,6 +155,20 @@ async def open_case(
     user.cases_opened = (user.cases_opened or 0) + 1
     user.total_won = round((user.total_won or 0) + value, 6)
 
+    # Every drop goes into the player's inventory so it can be sold or
+    # withdrawn later.
+    from bot.core.services import inventory as inventory_service
+
+    await inventory_service.add_item(
+        session,
+        user,
+        name=picked["name"],
+        emoji=picked.get("emoji") or "🎁",
+        image=picked.get("image"),
+        value=value,
+        item_id=picked.get("id"),
+    )
+
     session.add(
         CaseOpen(
             user_id=user.id,

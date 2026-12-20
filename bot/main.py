@@ -145,26 +145,51 @@ async def _auto_payments() -> None:
 
 
 async def _keepalive() -> None:
-    """Hit our own health endpoint so the host never idles the container out.
+    """Keep the host from idling the container out.
 
     Railway's free tier sleeps a service that sees no traffic, and the next
     request then has to wait for the container to boot again — that is what
-    looked like "the bot lags".  Pinging ourselves every few minutes keeps
-    the process warm.
+    looked like "the bot lags" and "the balance disappeared".
+
+    Two requests are made on every tick:
+
+    * the local health endpoint — proves the web server is alive;
+    * the public ``WEBAPP_URL`` — this is the request the host actually
+      counts, so the service never looks idle.
+
+    The interval is deliberately well under the host's idle timeout.
     """
-    url = f"http://127.0.0.1:{settings.PORT}/api/health"
-    interval = max(60, settings.KEEPALIVE_SECONDS)
-    while True:
-        try:
-            await asyncio.sleep(interval)
-            async with httpx.AsyncClient(timeout=15) as client:
-                resp = await client.get(url)
-            if resp.status_code != 200:
-                log.warning("Keepalive got HTTP %s", resp.status_code)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:  # pragma: no cover
-            log.warning("Keepalive failed: %s", exc)
+    local_url = f"http://127.0.0.1:{settings.PORT}/api/health"
+    public_url = (
+        f"{settings.WEBAPP_URL.rstrip('/')}/api/health"
+        if settings.WEBAPP_URL
+        else ""
+    )
+    interval = max(60, min(settings.KEEPALIVE_SECONDS, 240))
+    log.info(
+        "Keepalive started (every %ss) local=%s public=%s",
+        interval, local_url, public_url or "-",
+    )
+
+    async with httpx.AsyncClient(timeout=20) as client:
+        while True:
+            try:
+                await asyncio.sleep(interval)
+                for url in (local_url, public_url):
+                    if not url:
+                        continue
+                    try:
+                        resp = await client.get(url)
+                        if resp.status_code != 200:
+                            log.warning(
+                                "Keepalive %s -> HTTP %s", url, resp.status_code
+                            )
+                    except Exception as exc:
+                        log.warning("Keepalive %s failed: %s", url, exc)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # pragma: no cover
+                log.warning("Keepalive loop failed: %s", exc)
 
 
 if __name__ == "__main__":

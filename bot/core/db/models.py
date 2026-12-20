@@ -140,6 +140,30 @@ class CaseOpen(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
 
 
+class UserItem(Base):
+    """A single drop in the player's inventory.
+
+    Every NFT a player wins becomes one row here, so it can be sold for TON
+    or withdrawn as a gift.  ``status`` moves through
+    ``owned`` -> ``sold`` / ``withdrawn``.
+    """
+
+    __tablename__ = "user_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("case_items.id"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(128), default="")
+    emoji: Mapped[str] = mapped_column(String(16), default="🎁")
+    image: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    value: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(16), default="owned", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class GameRound(Base):
     """State of an active or finished game round (mines, rocket, upgrader...)."""
 

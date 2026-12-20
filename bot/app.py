@@ -24,6 +24,7 @@ from bot.core.services import admin as admin_service
 from bot.core.services import cases as case_service
 from bot.core.services import deposits as deposit_service
 from bot.core.services import economy, fairness
+from bot.core.services import inventory as inventory_service
 from bot.core.services import referral as referral_service
 from bot.core.formatting import fmt_ton
 
@@ -288,8 +289,65 @@ async def get_inventory(tg: dict = Depends(current_user)) -> dict:
     user = await _load_user(tg)
     async with SessionLocal() as session:
         u = await economy.get_or_create_user(session, int(tg["id"]))
-        items = await referral_service.inventory(session, u)
+        items = await inventory_service.list_items(session, u)
     return {"items": items}
+
+
+@app.post("/api/inventory/{item_id}/sell")
+async def sell_inventory_item(
+    item_id: int, tg: dict = Depends(current_user)
+) -> dict:
+    """Sell a drop for its TON value — it leaves the inventory."""
+    async with SessionLocal() as session:
+        u = await economy.get_or_create_user(session, int(tg["id"]))
+        try:
+            res = await inventory_service.sell_item(session, u, item_id)
+        except inventory_service.InventoryError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await session.commit()
+    return res
+
+
+@app.post("/api/inventory/{item_id}/withdraw")
+async def withdraw_inventory_item(
+    item_id: int, tg: dict = Depends(current_user)
+) -> dict:
+    """Take a drop out of the inventory and queue it for the casino.
+
+    The casino gets a message in Telegram so the gift can be sent.
+    """
+    async with SessionLocal() as session:
+        u = await economy.get_or_create_user(session, int(tg["id"]))
+        try:
+            res = await inventory_service.withdraw_item(session, u, item_id)
+        except inventory_service.InventoryError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await session.commit()
+
+    await _notify_admins_withdrawal(res)
+    return res
+
+
+async def _notify_admins_withdrawal(item: dict) -> None:
+    """Tell every admin that a player wants a gift sent to them."""
+    from aiogram import Bot
+
+    text = (
+        "🎁 <b>Заявка на вывод подарка</b>\n\n"
+        f"👤 Игрок: {item.get('username') or '—'} (ID {item.get('telegram_id')})\n"
+        f"🎁 Подарок: {item.get('emoji', '')} {item.get('name')}\n"
+        f"💰 Стоимость: {fmt_ton(item.get('value', 0))} TON\n"
+        f"🆔 Предмет #{item.get('id')}"
+    )
+    try:
+        async with Bot(token=settings.BOT_TOKEN) as bot:
+            for admin_id in settings.admin_ids:
+                try:
+                    await bot.send_message(admin_id, text, parse_mode="HTML")
+                except Exception as exc:  # pragma: no cover
+                    log.warning("Could not notify admin %s: %s", admin_id, exc)
+    except Exception as exc:  # pragma: no cover
+        log.warning("Could not send the withdrawal notice: %s", exc)
 
 
 class WithdrawBody(BaseModel):

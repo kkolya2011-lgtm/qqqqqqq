@@ -29,6 +29,21 @@ async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     await seed_defaults()
+    await _backfill_inventory()
+
+
+async def _backfill_inventory() -> None:
+    """Give players the drops they won before the inventory existed."""
+    from bot.core.services import inventory as inventory_service
+
+    try:
+        async with SessionLocal() as session:
+            count = await inventory_service.backfill_from_history(session)
+            if count:
+                await session.commit()
+    except Exception as exc:  # pragma: no cover
+        log = __import__("logging").getLogger(__name__)
+        log.warning("Inventory backfill failed: %s", exc)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

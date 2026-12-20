@@ -41,6 +41,8 @@ const API = {
   bindReferral(c)  { return this.request('/api/referral', { method: 'POST', body: { code: c } }); },
   promo(c)         { return this.request('/api/promo', { method: 'POST', body: { code: c } }); },
   inventory()      { return this.request('/api/inventory'); },
+  sellInventoryItem(id) { return this.request(`/api/inventory/${id}/sell`, { method: 'POST' }); },
+  withdrawInventoryItem(id) { return this.request(`/api/inventory/${id}/withdraw`, { method: 'POST' }); },
   games()          { return this.request('/api/games'); },
   startGame(g, b)  { return this.request('/api/games/start', { method: 'POST', body: { game: g, ...b } }); },
   action(g, a, b)  { return this.request('/api/games/action', { method: 'POST', body: { game: g, action: a, ...b } }); },

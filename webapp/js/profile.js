@@ -66,10 +66,44 @@ const Profile = {
               <div class="history-date">×${it.count} · ${fmt(it.value)} TON</div>
             </div>
           </div>
+          <div class="inv-actions">
+            <button class="btn btn-secondary btn-sm" data-sell="${it.ids[0]}">Продать</button>
+            <button class="btn btn-primary btn-sm" data-withdraw="${it.ids[0]}">Вывести</button>
+          </div>
         </div>
       `).join('');
+
+      box.querySelectorAll('[data-sell]').forEach(b => {
+        b.onclick = () => this.sellItem(b.dataset.sell);
+      });
+      box.querySelectorAll('[data-withdraw]').forEach(b => {
+        b.onclick = () => this.withdrawItem(b.dataset.withdraw);
+      });
     } catch (err) {
       box.innerHTML = `<div class="muted">${esc(err.message)}</div>`;
+    }
+  },
+
+  async sellItem(itemId) {
+    if (!confirm('Продать этот подарок за TON?')) return;
+    try {
+      const res = await API.sellInventoryItem(itemId);
+      toast(`${res.name} продан за ${fmt(res.value)} TON`, 'ok');
+      await this.loadInventory();
+      await App.loadMe();
+    } catch (err) {
+      toast(err.message || 'Не удалось продать', 'error');
+    }
+  },
+
+  async withdrawItem(itemId) {
+    if (!confirm('Вывести подарок? Он пропадёт из инвентаря, пока его не отправят.')) return;
+    try {
+      const res = await API.withdrawInventoryItem(itemId);
+      toast(`${res.name} — заявка на вывод отправлена`, 'ok');
+      await this.loadInventory();
+    } catch (err) {
+      toast(err.message || 'Не удалось вывести', 'error');
     }
   },
 

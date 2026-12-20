@@ -49,26 +49,26 @@ const Cases = {
     document.getElementById('modalCaseName').textContent = `${c.emoji} ${c.name}`;
     document.getElementById('modalCaseDesc').textContent = c.description || '';
 
-    // The rolling track shows the possible drops.
+    // The rolling track shows the possible drops — but the pictures stay
+    // hidden so the case keeps its mystery.
     const track = document.getElementById('caseTrack');
     track.innerHTML = '<div class="case-marker"></div>';
     for (const item of (c.items || []).slice(0, 8)) {
       const d = document.createElement('div');
       d.className = 'case-item';
-      d.innerHTML = item.image
-        ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
-        : esc(item.emoji || '🎁');
+      d.innerHTML = '<span class="case-item-hidden">?</span>';
+      d.title = item.name;
       track.appendChild(d);
     }
 
+    // What is inside the case: the names, no percentages.
     const preview = document.getElementById('modalRollPreview');
     preview.innerHTML = '';
     for (const item of (c.items || [])) {
+      if (item.chance <= 0) continue;
       const d = document.createElement('div');
-      d.className = 'roll-item';
-      d.innerHTML = item.image
-        ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
-        : esc(item.emoji || '🎁');
+      d.className = 'roll-item roll-item-name';
+      d.innerHTML = `<span class="roll-item-hidden">?</span><span class="roll-item-label">${esc(item.name)}</span>`;
       d.title = `${item.name} — ${fmt(item.value)} TON`;
       preview.appendChild(d);
     }
@@ -80,7 +80,7 @@ const Cases = {
     // Drop chances are not shown to players — only the description and the
     // list of possible drops.
     document.getElementById('modalCaseHint').textContent =
-      'Возможные дропы: ' + (c.items || [])
+      'В кейсе: ' + (c.items || [])
         .filter(i => i.chance > 0)
         .map(i => i.name)
         .join(' · ');
