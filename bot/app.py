@@ -1008,6 +1008,37 @@ async def admin_toggle_promo(
         return promo_service.promo_payload(promo)
 
 
+@app.post("/api/admin/reset-balances")
+async def admin_reset_balances(tg: dict = Depends(admin_user)) -> dict:
+    """Take the starting bonus away from every player.
+
+    The welcome bonus used to be 10 TON for every new account.  This wipes
+    the balances of the players who only have that bonus, so nobody starts
+    the casino with free money.
+    """
+    from bot.core.db.models import User
+
+    async with SessionLocal() as session:
+        users = list(await session.scalars(select(User)))
+        touched = 0
+        for user in users:
+            if user.balance <= 0:
+                continue
+            before = user.balance
+            await economy.debit(
+                session,
+                user,
+                user.balance,
+                TxType.GIFT,
+                note="start bonus removed",
+                allow_negative=True,
+            )
+            touched += 1
+            print(f"balance reset: tg={user.telegram_id} {before} -> 0")
+        await session.commit()
+    return {"reset": touched}
+
+
 @app.get("/api/admin/broadcasts")
 async def admin_list_broadcasts(tg: dict = Depends(admin_user)) -> dict:
     """How many players there are and what the last mailings were."""

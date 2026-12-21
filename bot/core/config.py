@@ -48,7 +48,8 @@ class Settings(BaseSettings):
     KEEPALIVE_SECONDS: int = 240
 
     # --- Economy (real TON) ---
-    START_BALANCE_COINS: float = 10.0
+    # New players start with nothing — they have to top the balance up.
+    START_BALANCE_COINS: float = 0.0
     DAILY_BONUS_AMOUNT: float = 1.0
     FREE_CASE_COOLDOWN_HOURS: int = 24
 
