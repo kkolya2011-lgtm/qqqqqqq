@@ -144,5 +144,25 @@ def main() -> None:
         print(f"  {m['file']}  {m['kb']}KB  {m['title']}")
 
 
+def refresh_manifest() -> None:
+    """Rewrite the manifest so the sizes match the files on disk.
+
+    The audio is compressed after it is downloaded, so the sizes in the
+    manifest have to be read again from the files themselves.
+    """
+    path = AUDIO / "manifest.json"
+    if not path.exists():
+        return
+    import json
+
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    for item in manifest:
+        file_path = AUDIO / Path(item["file"]).name
+        if file_path.exists():
+            item["kb"] = file_path.stat().st_size // 1024
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("manifest sizes refreshed")
+
+
 if __name__ == "__main__":
     main()

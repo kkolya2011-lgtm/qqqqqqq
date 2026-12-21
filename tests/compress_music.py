@@ -63,6 +63,11 @@ def main() -> None:
     after = sum(f.stat().st_size for f in files)
     print(f"\n{before // 1024 // 1024} MB -> {after // 1024 // 1024} MB")
 
+    # The manifest carries the file sizes, so they have to be refreshed.
+    from tests.fetch_music import refresh_manifest
+
+    refresh_manifest()
+
 
 if __name__ == "__main__":
     main()
