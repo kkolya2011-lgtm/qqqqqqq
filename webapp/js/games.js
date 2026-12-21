@@ -788,12 +788,13 @@ const Games = {
     ball.style.top = '2%';
     board.classList.add('dropping');
 
-    // Follow the server's path, row by row.
+    // Follow the server's path, row by row.  The ball drops slowly so the
+    // player can actually follow where it goes.
     for (let r = 0; r < path.length; r++) {
       const left = path[r] === 1 ? 50 + ((r + 2) / (rows + 2)) * 100 : 50 - ((r + 2) / (rows + 2)) * 100;
       ball.style.left = left.toFixed(2) + '%';
       ball.style.top = (r * 8.6 + 12).toFixed(2) + '%';
-      await new Promise((r2) => setTimeout(r2, 95));
+      await new Promise((r2) => setTimeout(r2, 260));
     }
 
     // Land in the slot.
@@ -805,7 +806,7 @@ const Games = {
       ball.style.left = target.style.left || '50%';
     }
     ball.style.top = '86%';
-    await new Promise((r2) => setTimeout(r2, 350));
+    await new Promise((r2) => setTimeout(r2, 700));
     board.classList.remove('dropping');
   },
 
