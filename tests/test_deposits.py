@@ -24,6 +24,9 @@ os.environ.setdefault("ADMIN_IDS", "1")
 os.environ["STAR_RATE"] = "0.02"
 os.environ["SBP_RUB_PER_TON"] = "120"
 os.environ["MIN_DEPOSIT"] = "1"
+os.environ["MIN_DEPOSIT_STARS"] = "50"
+os.environ["MIN_DEPOSIT_RUB"] = "50"
+os.environ["MIN_DEPOSIT_TON"] = "0.5"
 os.environ["MAX_DEPOSIT"] = "1000"
 
 from bot.core.db.session import SessionLocal, init_db  # noqa: E402
@@ -56,17 +59,35 @@ async def main() -> None:
     check("TON is 1:1", q.paid_amount == 2.5, str(q.paid_amount))
 
     print("\n=== Limits ===")
+    # The minimum is set in the currency that is paid: 50 stars, 50 roubles
+    # and 0.5 TON.
     for bad in (0.5, 2000.0):
         try:
             dep.quote(dep.METHOD_STARS, bad)
-            check(f"{bad} TON rejected", False)
+            check(f"{bad} TON rejected for stars", False)
         except dep.DepositError:
-            check(f"{bad} TON rejected", True)
+            check(f"{bad} TON rejected for stars", True)
+    try:
+        dep.quote(dep.METHOD_TON, 0.4)
+        check("0.4 TON rejected", False)
+    except dep.DepositError:
+        check("0.4 TON rejected", True)
+    try:
+        dep.quote(dep.METHOD_SBP, 0.3)
+        check("0.3 TON rejected for sbp", False)
+    except dep.DepositError:
+        check("0.3 TON rejected for sbp", True)
     try:
         dep.quote("crypto", 1.0)
         check("unknown method rejected", False)
     except dep.DepositError:
         check("unknown method rejected", True)
+
+    print("\n=== The smallest top-ups are accepted ===")
+    check("0.5 TON goes through", dep.quote(dep.METHOD_TON, 0.5).paid_amount == 0.5)
+    check("50 stars go through", dep.quote(dep.METHOD_STARS, 1.0).paid_amount == 50)
+    check("50 roubles go through",
+          dep.quote(dep.METHOD_SBP, 50 / 120).paid_amount == 50)
 
     print("\n=== Gram is gone ===")
     check("no gram method", not hasattr(dep, "METHOD_GRAM"))

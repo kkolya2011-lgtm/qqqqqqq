@@ -22,22 +22,39 @@ if hasattr(sys.stdout, "reconfigure"):
 
 AUDIO = Path(__file__).resolve().parent.parent / "webapp" / "audio"
 
-# (repo, branch, folder) — the folders are the playlists we mirror.
-PHONK_REPO = ("chupep2502/phonk-tracks", "main", "tracks")
+# The lo-fi collection — this is the style that was asked for ("Atlas" and
+# everything in that vein).  The dark phonk set is gone.
 LOFI_REPO = ("yuuniji/music", "main", "lofi_beats")
 
-# How many tracks of each kind to take.
-PHONK_COUNT = 6
-LOFI_COUNT = 4
+# The tracks to use, in playlist order.  "Atlas" is the reference track.
+LOFI_TRACKS = [
+    ("25-Atlas_by_Mozzie.mp3", "Atlas — Mozzie"),
+    ("48-Amelie_by_Mozzie.mp3", "Amelie — Mozzie"),
+    ("42-Summer_Terrace_by_Casiio,_and_Kainbeats.mp3", "Summer Terrace — Casiio"),
+    ("31-Pool_Days_by_Smoke_Trees,_and_Lito_Akari.mp3", "Pool Days — Smoke Trees"),
+    ("12-Easy_Days_by_Kainbeats,_and_YODAKA.mp3", "Easy Days — Kainbeats"),
+    ("40-Social_Skills_by_Phlocalyst.mp3", "Social Skills — Phlocalyst"),
+    ("24-maybe_by_Beats_on_21st.mp3", "Maybe — Beats on 21st"),
+    ("38-bustin'_out_by_Rustique_Beats.mp3", "Bustin Out — Rustique Beats"),
+    ("44-Under_the_Pressure_by_Cotton_Candy_Boulevard.mp3", "Under the Pressure"),
+    ("43-Trunk_Bay_by_Mono_Moon.mp3", "Trunk Bay — Mono Moon"),
+    ("49-Kristall_by_milligon.mp3", "Kristall — milligon"),
+    ("41-Gentle_Giraffe_by_Elffire.mp3", "Gentle Giraffe — Elffire"),
+]
 
 UA = {"User-Agent": "dsh-casino/1.0"}
 
 
 def _get(url: str) -> bytes:
-    # The file names contain spaces and non-ASCII characters, so the path
-    # has to be percent-encoded before it goes into the request.
+    # GitHub hands out download URLs that are already partly encoded, so
+    # re-encoding the whole path would double-encode the escapes.  Only the
+    # file name is encoded here, and the rest of the URL is left alone.
     parts = urllib.parse.urlsplit(url)
-    path = urllib.parse.quote(parts.path, safe="/~")
+    path = parts.path
+    if "/" in path:
+        head, _, name = path.rpartition("/")
+        name = urllib.parse.quote(urllib.parse.unquote(name), safe="~()!*-._")
+        path = f"{head}/{name}"
     safe_url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
     req = urllib.request.Request(safe_url, headers=UA)
     with urllib.request.urlopen(req, timeout=120) as resp:
@@ -77,21 +94,20 @@ def _clean(name: str) -> str:
 def main() -> None:
     AUDIO.mkdir(parents=True, exist_ok=True)
 
-    picks: list[tuple[str, str, str]] = []  # (filename, url, title)
+    # The phonk files are gone — drop whatever is left from the old set.
+    for old in AUDIO.glob("phonk-*.ogg"):
+        old.unlink()
+        print(f"  removed {old.name}")
 
-    phonk = _list_tracks(*PHONK_REPO)
-    # The phonk collection is sorted by file name; take a spread of it.
-    step = max(1, len(phonk) // PHONK_COUNT)
-    for name, url in phonk[::step][:PHONK_COUNT]:
-        picks.append((f"phonk-{len(picks) + 1}.ogg", url, _clean(name)))
-
-    lofi = _list_tracks(*LOFI_REPO)
-    step = max(1, len(lofi) // LOFI_COUNT)
-    for name, url in lofi[::step][:LOFI_COUNT]:
-        picks.append((f"lofi-{len(picks) + 1}.mp3", url, _clean(name)))
+    available = {name: url for name, url in _list_tracks(*LOFI_REPO)}
 
     manifest: list[dict] = []
-    for filename, url, title in picks:
+    for index, (source, title) in enumerate(LOFI_TRACKS, start=1):
+        url = available.get(source)
+        if not url:
+            print(f"  missing on the source: {source}")
+            continue
+        filename = f"track-{index:02d}.mp3"
         target = AUDIO / filename
         if not target.exists() or target.stat().st_size < 1000:
             print(f"  downloading {filename} <- {title}")
@@ -113,36 +129,10 @@ def main() -> None:
             }
         )
 
-    # Top the playlist up to ten tracks with the known-good lo-fi files.
-    if len(manifest) < 10:
-        extra = [
-            ("lofi-9.mp3",
-             "https://raw.githubusercontent.com/yuuniji/music/main/lofi_beats/11-Looking_Up_by_Mr._Kafeer,_and_Leavv.mp3",
-             "Looking Up"),
-            ("lofi-10.mp3",
-             "https://raw.githubusercontent.com/yuuniji/music/main/lofi_beats/21-No_Tomorrow_by_Zmeyev.mp3",
-             "No Tomorrow"),
-            ("lofi-11.mp3",
-             "https://raw.githubusercontent.com/yuuniji/music/main/lofi_beats/25-Atlas_by_Mozzie.mp3",
-             "Atlas"),
-        ]
-        for filename, url, title in extra:
-            if len(manifest) >= 10:
-                break
-            target = AUDIO / filename
-            try:
-                if not target.exists() or target.stat().st_size < 1000:
-                    target.write_bytes(_get(url))
-                manifest.append(
-                    {
-                        "file": f"/webapp/audio/{filename}",
-                        "title": title,
-                        "kb": target.stat().st_size // 1024,
-                    }
-                )
-                print(f"  added {filename} <- {title}")
-            except Exception as exc:
-                print(f"  skipped {filename}: {exc}")
+    # Drop the leftovers of the old numbered lo-fi files.
+    for old in AUDIO.glob("lofi-*.mp3"):
+        old.unlink()
+        print(f"  removed {old.name}")
 
     import json
 

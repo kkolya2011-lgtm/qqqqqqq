@@ -1,52 +1,62 @@
 [
   {
-    "file": "/webapp/audio/phonk-1.ogg",
-    "title": "ACELERADA - sma her MXZI",
-    "kb": 413
-  },
-  {
-    "file": "/webapp/audio/phonk-2.ogg",
-    "title": "DERNIERE DANCE FUNK - ZODIVK Sachin SSS YXUNGXROTICA MC KRAKEN",
-    "kb": 669
-  },
-  {
-    "file": "/webapp/audio/phonk-3.ogg",
-    "title": "GigaChad Theme - Phonk House Version - g3ox em",
-    "kb": 1087
-  },
-  {
-    "file": "/webapp/audio/phonk-4.ogg",
-    "title": "MATADORA - DJ Asul",
-    "kb": 614
-  },
-  {
-    "file": "/webapp/audio/phonk-5.ogg",
-    "title": "MONTAGEM PEGADORA - Rubikdice Chilx WAA",
-    "kb": 694
-  },
-  {
-    "file": "/webapp/audio/phonk-6.ogg",
-    "title": "NO BATIDÃO - ZXKAI slxughter",
-    "kb": 639
-  },
-  {
-    "file": "/webapp/audio/lofi-7.mp3",
-    "title": "1-this is easy by red tractor",
-    "kb": 3023
-  },
-  {
-    "file": "/webapp/audio/lofi-8.mp3",
-    "title": "20-going solo by May-Flowa",
-    "kb": 2769
-  },
-  {
-    "file": "/webapp/audio/lofi-10.mp3",
-    "title": "No Tomorrow",
-    "kb": 3045
-  },
-  {
-    "file": "/webapp/audio/lofi-11.mp3",
-    "title": "Atlas",
+    "file": "/webapp/audio/track-01.mp3",
+    "title": "Atlas — Mozzie",
     "kb": 3231
+  },
+  {
+    "file": "/webapp/audio/track-02.mp3",
+    "title": "Amelie — Mozzie",
+    "kb": 3170
+  },
+  {
+    "file": "/webapp/audio/track-03.mp3",
+    "title": "Summer Terrace — Casiio",
+    "kb": 3313
+  },
+  {
+    "file": "/webapp/audio/track-04.mp3",
+    "title": "Pool Days — Smoke Trees",
+    "kb": 2279
+  },
+  {
+    "file": "/webapp/audio/track-05.mp3",
+    "title": "Easy Days — Kainbeats",
+    "kb": 5445
+  },
+  {
+    "file": "/webapp/audio/track-06.mp3",
+    "title": "Social Skills — Phlocalyst",
+    "kb": 2882
+  },
+  {
+    "file": "/webapp/audio/track-07.mp3",
+    "title": "Maybe — Beats on 21st",
+    "kb": 4969
+  },
+  {
+    "file": "/webapp/audio/track-08.mp3",
+    "title": "Bustin Out — Rustique Beats",
+    "kb": 3262
+  },
+  {
+    "file": "/webapp/audio/track-09.mp3",
+    "title": "Under the Pressure",
+    "kb": 3022
+  },
+  {
+    "file": "/webapp/audio/track-10.mp3",
+    "title": "Trunk Bay — Mono Moon",
+    "kb": 3694
+  },
+  {
+    "file": "/webapp/audio/track-11.mp3",
+    "title": "Kristall — milligon",
+    "kb": 3079
+  },
+  {
+    "file": "/webapp/audio/track-12.mp3",
+    "title": "Gentle Giraffe — Elffire",
+    "kb": 2989
   }
 ]

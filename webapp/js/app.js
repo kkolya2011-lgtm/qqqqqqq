@@ -20,16 +20,32 @@ const App = {
     this.applyConfig();
     this.renderUser();
     document.getElementById('loader').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
 
-    this.bindUI();
+    // The subscription gate: the player has to be in the channel and the chat.
+    let subscribed = true;
+    try {
+      const sub = await API.subscription();
+      subscribed = !!(sub && sub.subscribed);
+      if (!subscribed) {
+        SubGate.show(this.config.channel_url, this.config.chat_url);
+      }
+    } catch (err) {
+      // If the check itself fails, let the player in — better that than a
+      // locked-out casino.
+      subscribed = true;
+    }
 
-    await Promise.all([
-      Cases.load(),
-      Games.load(),
-      Profile.load(),
-      Deposit.load(),
-    ]);
+    if (subscribed) {
+      document.getElementById('app').classList.remove('hidden');
+      this.bindUI();
+
+      await Promise.all([
+        Cases.load(),
+        Games.load(),
+        Profile.load(),
+        Deposit.load(),
+      ]);
+    }
 
     if (this.user.is_admin) {
       document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('hidden'));

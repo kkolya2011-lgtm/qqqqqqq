@@ -14,7 +14,63 @@ const Admin = {
     await this.loadDrops();
     await this.loadDeposits();
     await this.loadPromos();
+    await this.loadBroadcasts();
     await this.loadSettings();
+  },
+
+  async loadBroadcasts() {
+    const box = document.getElementById('adminBroadcasts');
+    const count = document.getElementById('broadcastCount');
+    const btn = document.getElementById('broadcastSend');
+    if (!box) return;
+
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = '1';
+      btn.onclick = () => this.sendBroadcast();
+    }
+
+    try {
+      const d = await API.adminBroadcasts();
+      if (count) count.textContent = `Получателей: ${fmt(d.recipients)}`;
+      const rows = d.broadcasts || [];
+      box.innerHTML = rows.length
+        ? rows.map(b => `
+          <div class="item-row">
+            <div class="history-left">
+              <div class="history-name">${esc(b.text.slice(0, 90))}${b.text.length > 90 ? '…' : ''}</div>
+              <div class="history-date">${b.created_at ? new Date(b.created_at).toLocaleString('ru-RU') : ''}</div>
+            </div>
+            <div class="muted">доставлено ${fmt(b.sent)} из ${fmt(b.total)}</div>
+          </div>`).join('')
+        : '<div class="muted">Рассылок пока не было</div>';
+    } catch (e) {
+      box.innerHTML = `<div class="muted">${esc(e.message || 'Не удалось загрузить рассылки')}</div>`;
+    }
+  },
+
+  async sendBroadcast() {
+    const ta = document.getElementById('broadcastText');
+    const btn = document.getElementById('broadcastSend');
+    const text = (ta.value || '').trim();
+    if (!text) { toast('Введите текст рассылки', 'error'); return; }
+
+    if (!confirm(`Отправить это сообщение всем игрокам?\n\n${text.slice(0, 200)}`)) {
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Отправляем…';
+    try {
+      const res = await API.adminSendBroadcast(text);
+      toast(`Отправлено: ${res.sent} из ${res.total}`, 'success');
+      ta.value = '';
+      await this.loadBroadcasts();
+    } catch (e) {
+      toast(e.message || 'Ошибка рассылки', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Отправить всем';
+    }
   },
 
   async loadStats() {

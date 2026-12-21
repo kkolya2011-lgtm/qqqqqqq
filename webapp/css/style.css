@@ -97,24 +97,32 @@ body { min-height: 100vh; padding-bottom: 90px; }
 .header {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 12px 0;
-  background: rgba(21, 26, 38, 0.95);
-  backdrop-filter: blur(10px);
+  gap: 12px; padding: 13px 0;
+  background: linear-gradient(180deg, rgba(21, 26, 38, .98) 0%, rgba(21, 26, 38, .88) 100%);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .45);
 }
 .header-left { display: flex; align-items: center; gap: 10px; }
 .logo {
-  font-weight: 900; font-size: 20px; letter-spacing: 1px; color: #fff;
+  font-weight: 900; font-size: 21px; letter-spacing: 1.5px; color: #fff;
+  text-shadow: 0 0 18px rgba(56, 189, 248, .45);
 }
-.logo span { color: var(--accent-glow); }
+.logo span {
+  color: var(--accent-glow);
+  text-shadow: 0 0 16px rgba(56, 189, 248, .7);
+}
 .brand-sub { font-size: 11px; color: var(--muted); max-width: 130px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .balance-box {
-  text-align: right; padding: 6px 12px; border-radius: 20px;
-  background: rgba(59, 130, 246, 0.2);
-  border: 1px solid rgba(59, 130, 246, 0.5);
-  font-weight: 700; color: var(--gold); font-size: 14px; cursor: pointer;
+  text-align: right; padding: 7px 14px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, .28) 0%, rgba(16, 185, 129, .2) 100%);
+  border: 1px solid rgba(59, 130, 246, .55);
+  font-weight: 800; color: var(--gold); font-size: 15px; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, .2), inset 0 1px 0 rgba(255,255,255,.1);
+  transition: transform .18s, box-shadow .18s;
 }
+.balance-box:active { transform: scale(.96); }
 .balance-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
 
 /* ---------- tabs ---------- */
@@ -202,23 +210,43 @@ body { min-height: 100vh; padding-bottom: 90px; }
 
 /* ---------- game / case cards (image cover, like the original) ---------- */
 .games-grid, .cases-grid {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;
 }
 .game-card {
   position: relative; border-radius: var(--radius); overflow: hidden;
-  cursor: pointer; transition: .12s; aspect-ratio: 1 / 1;
+  cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s;
+  aspect-ratio: 1 / 1;
   border: 1px solid var(--line-2); background: var(--card);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .4);
 }
+.game-card::after {
+  /* a soft sheen that slides across on hover */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.14) 48%, transparent 62%);
+  transform: translateX(-120%); transition: transform .55s ease;
+}
+.game-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, .45);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .55), 0 0 0 1px rgba(56, 189, 248, .18);
+}
+.game-card:hover::after { transform: translateX(120%); }
 .game-card:active { transform: scale(.97); }
-.game-card.active { border-color: var(--accent-glow); box-shadow: 0 0 0 2px var(--accent-glow); }
+.game-card.active {
+  border-color: var(--accent-glow);
+  box-shadow: 0 0 0 2px var(--accent-glow), 0 12px 28px rgba(0,0,0,.5);
+}
 .game-card img, .case-card img {
   width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .3s;
 }
+.game-card:hover img { transform: scale(1.06); }
 .game-card h3 {
-  position: absolute; bottom: 0; left: 0; right: 0;
-  padding: 30px 10px 10px; font-size: 14px; font-weight: 900;
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
+  padding: 32px 10px 11px; font-size: 14px; font-weight: 900;
   text-transform: uppercase; text-align: center; color: #fff;
-  background: linear-gradient(to top, rgba(0,0,0,.9) 0%, rgba(0,0,0,0) 100%);
+  letter-spacing: .4px;
+  background: linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.55) 55%, rgba(0,0,0,0) 100%);
 }
 
 /* ---------- case cards (cover + name + description + price) ---------- */
@@ -260,14 +288,29 @@ body { min-height: 100vh; padding-bottom: 90px; }
 /* ---------- buttons ---------- */
 .btn {
   border: none; border-radius: var(--radius-sm); padding: 11px 16px;
-  font-size: 14px; font-weight: 700; cursor: pointer; transition: .16s; font-family: inherit;
+  font-size: 14px; font-weight: 700; cursor: pointer; transition: .18s; font-family: inherit;
+  position: relative; overflow: hidden;
 }
 .btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn-primary { background: var(--accent-glow); color: #fff; box-shadow: 0 4px 16px rgba(59,130,246,.3); }
-.btn-secondary { background: var(--accent); color: #fff; border: 1px solid var(--line-2); }
-.btn-green { background: var(--green); color: #04240f; }
-.btn-red { background: var(--red); color: #fff; }
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+  color: #fff; box-shadow: 0 6px 20px rgba(59,130,246,.34), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 10px 26px rgba(59,130,246,.46), inset 0 1px 0 rgba(255,255,255,.22);
+  filter: brightness(1.06);
+}
+.btn-secondary {
+  background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid var(--line-2);
+  backdrop-filter: blur(6px);
+}
+.btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,.13); color: #fff; }
+.btn-green {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #04240f;
+  box-shadow: 0 6px 18px rgba(16,185,129,.3);
+}
+.btn-red { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #fff; }
 .btn-lg { width: 100%; padding: 15px; font-size: 16px; }
 .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
 
@@ -754,6 +797,10 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 .dep-method-icon { font-size: 26px; line-height: 1; }
 .dep-method-title { font-size: 13px; font-weight: 800; }
 .dep-method-rate { font-size: 10.5px; color: var(--muted); text-align: center; }
+.dep-method-min {
+  font-size: 10px; font-weight: 700; text-align: center;
+  color: var(--accent-glow); opacity: .85;
+}
 .dep-method-bonus {
   position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800;
   background: var(--green); color: #04240f; padding: 2px 6px; border-radius: 6px;
@@ -808,30 +855,83 @@ label { font-size: 12px; color: var(--muted); display: block; margin: 9px 0 5px;
 }
 .promo-form input { padding: 9px 10px; font-size: 12px; min-width: 0; }
 
+/* ---------- admin: broadcast ---------- */
+.broadcast-form { margin-bottom: 10px; }
+.broadcast-form textarea {
+  width: 100%; padding: 10px 12px; font-size: 13px; line-height: 1.45;
+  border-radius: 10px; resize: vertical; min-height: 76px;
+  font-family: inherit; background: rgba(255,255,255,.04);
+  border: 1px solid var(--line); color: #fff;
+}
+.broadcast-form textarea:focus {
+  outline: none; border-color: var(--accent-glow);
+}
+.broadcast-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 8px; flex-wrap: wrap;
+}
+
 /* ---------- bottom nav (like the original) ---------- */
 .nav-bar {
-  position: fixed; bottom: 0; left: 0; right: 0; height: 70px;
-  background: rgba(21, 26, 38, .95); backdrop-filter: blur(10px);
+  position: fixed; bottom: 0; left: 0; right: 0; height: 72px;
+  background: linear-gradient(180deg, rgba(15, 20, 32, .92) 0%, rgba(8, 11, 18, .99) 100%);
+  backdrop-filter: blur(18px);
   display: flex; border-top: 1px solid var(--line); z-index: 50;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, .5);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .nav-btn {
   flex: 1; background: none; border: none; color: var(--muted);
-  font-size: 11px; font-weight: 700; cursor: pointer;
+  font-size: 10px; font-weight: 700; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  transition: color .2s;
+  position: relative;
 }
-.nav-btn span { font-size: 20px; }
+.nav-btn span {
+  font-size: 20px; transition: transform .22s;
+  filter: grayscale(.55) opacity(.75);
+}
 .nav-btn.active { color: var(--accent-glow); }
+.nav-btn.active span {
+  filter: none;
+  transform: translateY(-3px) scale(1.14);
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, .65));
+}
+.nav-btn.active::before {
+  content: ''; position: absolute; top: 0; left: 50%;
+  width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 4px 4px;
+  background: var(--accent-glow);
+  box-shadow: 0 0 12px rgba(56, 189, 248, .8);
+}
 
 /* ---------- subscription gate ---------- */
 #sub-block {
-  position: fixed; inset: 0; background: #050810; z-index: 999; display: none;
-  flex-direction: column; align-items: center; justify-content: center;
+  position: fixed; inset: 0; background: #050810; z-index: 999;
+  display: flex; align-items: center; justify-content: center;
   padding: 20px; text-align: center;
 }
-.sub-btn { display: block; width: 100%; max-width: 300px; padding: 15px;
+#sub-block.hidden { display: none; }
+.sub-card {
+  width: 100%; max-width: 340px; padding: 26px 20px 22px;
+  border-radius: 20px; background: rgba(15, 23, 42, .9);
+  border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.6);
+}
+.sub-emoji { font-size: 46px; line-height: 1; margin-bottom: 10px; }
+.sub-title { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+.sub-text { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.sub-btn {
+  display: block; width: 100%; padding: 14px; margin-bottom: 9px;
   background: var(--accent-glow); color: #fff; text-decoration: none;
-  border-radius: 10px; font-weight: 800; margin-bottom: 10px; }
+  border: none; border-radius: 12px; font-weight: 800; font-size: 14px;
+  cursor: pointer; transition: transform .15s, filter .15s;
+}
+.sub-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.sub-btn:active { transform: translateY(0) scale(.98); }
 .sub-btn.green { background: var(--green); }
+.sub-btn.check { background: rgba(255,255,255,.1); border: 1px solid var(--line); margin-top: 4px; }
+.sub-btn.check.loading { opacity: .6; pointer-events: none; }
+.sub-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); min-height: 16px; }
+.sub-hint.err { color: #fca5a5; }
 
 @media (max-width: 420px) {
   .roulette-bets { grid-template-columns: repeat(2, 1fr); }

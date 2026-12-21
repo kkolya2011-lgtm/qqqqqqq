@@ -19,6 +19,19 @@
   <p>Загрузка казино…</p>
 </div>
 
+<!-- ============ SUBSCRIPTION GATE ============ -->
+<div id="sub-block" class="hidden">
+  <div class="sub-card">
+    <div class="sub-emoji">🎰</div>
+    <h2 class="sub-title">Подпишись, чтобы играть</h2>
+    <p class="sub-text">Нужно быть в канале и в чате — потом жми «Я подписался».</p>
+    <a id="subChannel" href="#" target="_blank" rel="noopener" class="sub-btn">Подписаться на канал</a>
+    <a id="subChat" href="#" target="_blank" rel="noopener" class="sub-btn green">Подписаться на чат</a>
+    <button class="sub-btn check" id="subCheck">Я ПОДПИСАЛСЯ</button>
+    <p class="sub-hint" id="subHint"></p>
+  </div>
+</div>
+
 <div id="app" class="app hidden">
 
   <!-- ============ HEADER ============ -->
@@ -190,6 +203,19 @@
     </div>
 
     <div class="admin-sub">
+      <h3>📢 Рассылка</h3>
+      <div class="broadcast-form">
+        <textarea id="broadcastText" rows="3" maxlength="4096"
+          placeholder="Текст сообщения для всех игроков"></textarea>
+        <div class="broadcast-actions">
+          <span class="muted" id="broadcastCount">Получателей: —</span>
+          <button class="btn btn-primary" id="broadcastSend">Отправить всем</button>
+        </div>
+      </div>
+      <div id="adminBroadcasts" class="drops-list"></div>
+    </div>
+
+    <div class="admin-sub">
       <h3>⚙️ Настройки</h3>
       <div id="adminSettings" class="settings-list"></div>
     </div>
@@ -274,7 +300,7 @@
 <script>
   window.Telegram = {
     WebApp: {
-      initData: "auth_date=1797798907&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=2b603909933a505a06b3853ce975ae00fcea02d29b402d71abff213c61c2e285",
+      initData: "auth_date=1797877386&query_id=AAE-test&user=%7B%22id%22%3A8452970548%2C%22username%22%3A%22nosaler_admin%22%2C%22first_name%22%3A%22Preview%22%7D&hash=31d77f7f0bb4239273b7ea4b7f7965a7206fa73f0f496619d32c23cd37cbf69d",
       ready() {}, expand() {}, close() {},
       setHeaderColor() {}, setBackgroundColor() {},
       enableClosingConfirmation() {},
@@ -292,6 +318,7 @@
 </script>
 <script src="/webapp/js/api.js"></script>
 <script src="/webapp/js/music.js"></script>
+<script src="/webapp/js/subgate.js"></script>
 <script src="/webapp/js/cases.js"></script>
 <script src="/webapp/js/games.js"></script>
 <script src="/webapp/js/profile.js"></script>

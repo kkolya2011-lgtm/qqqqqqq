@@ -21,12 +21,14 @@ from bot.core.db.session import SessionLocal, init_db
 from bot.core.games import GAMES, plinko
 from bot.core.routes.config import router as config_router
 from bot.core.services import admin as admin_service
+from bot.core.services import broadcast as broadcast_service
 from bot.core.services import cases as case_service
 from bot.core.services import deposits as deposit_service
 from bot.core.services import economy, fairness
 from bot.core.services import inventory as inventory_service
 from bot.core.services import promo as promo_service
 from bot.core.services import referral as referral_service
+from bot.core.services import subscription as subscription_service
 from bot.core.formatting import fmt_ton
 
 logging.basicConfig(
@@ -138,6 +140,20 @@ async def me(tg: dict = Depends(current_user)) -> dict:
         status = await case_service.free_case_status(session, user)
         payload["free_case"] = status
     return payload
+
+
+@app.get("/api/subscription")
+async def subscription_status(tg: dict = Depends(current_user)) -> dict:
+    """Check whether the player is in the channel and the chat."""
+    async with Bot(token=settings.BOT_TOKEN) as bot:
+        res = await subscription_service.check_subscription(bot, int(tg["id"]))
+    return {
+        "subscribed": res["subscribed"],
+        "missing": res["missing"],
+        "required": res["required"],
+        "channel_url": settings.CHANNEL_URL,
+        "chat_url": settings.CHAT_URL,
+    }
 
 
 @app.get("/api/cases")
@@ -396,7 +412,8 @@ async def deposit_methods(tg: dict = Depends(current_user)) -> dict:
                     deposit_service.METHOD_TON: "TON",
                 }[m],
                 "bonus_percent": deposit_service._bonus_percent_for(m),
-                "min": settings.MIN_DEPOSIT,
+                # The minimum is given in the currency the player pays in.
+                "min": deposit_service._min_for(m),
                 "max": settings.MAX_DEPOSIT,
             }
         )
@@ -948,6 +965,10 @@ class PromoCreateBody(BaseModel):
     is_active: bool = True
 
 
+class BroadcastBody(BaseModel):
+    text: str = Field(min_length=1, max_length=4096)
+
+
 @app.post("/api/admin/promos")
 async def admin_create_promo(
     body: PromoCreateBody, tg: dict = Depends(admin_user)
@@ -984,6 +1005,54 @@ async def admin_toggle_promo(
             await promo_service.activate_promo(session, promo.code)
         await session.commit()
         return promo_service.promo_payload(promo)
+
+
+@app.get("/api/admin/broadcasts")
+async def admin_list_broadcasts(tg: dict = Depends(admin_user)) -> dict:
+    """How many players there are and what the last mailings were."""
+    async with SessionLocal() as session:
+        count = await broadcast_service.recipient_count(session)
+        rows = await broadcast_service.list_broadcasts(session, limit=10)
+        return {
+            "recipients": count,
+            "broadcasts": [
+                {
+                    "id": r.id,
+                    "text": r.text,
+                    "total": r.total,
+                    "sent": r.sent,
+                    "skipped": r.skipped,
+                    "status": r.status,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+                for r in rows
+            ],
+        }
+
+
+@app.post("/api/admin/broadcasts")
+async def admin_send_broadcast(
+    body: BroadcastBody, tg: dict = Depends(admin_user)
+) -> dict:
+    """Send a message to every player."""
+    text = (body.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Текст рассылки пуст")
+    try:
+        async with SessionLocal() as session:
+            async with Bot(token=settings.BOT_TOKEN) as bot:
+                result = await broadcast_service.send_broadcast(
+                    bot, session, text, admin_id=int(tg["id"])
+                )
+            await session.commit()
+    except broadcast_service.BroadcastError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return {
+        "total": result.total,
+        "sent": result.sent,
+        "skipped": result.skipped,
+    }
 
 
 @app.get("/api/admin/settings")

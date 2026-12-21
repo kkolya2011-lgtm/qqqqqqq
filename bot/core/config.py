@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     MIN_DEPOSIT: float = 1.0        # minimum TON per top-up
     MAX_DEPOSIT: float = 1000.0     # maximum TON per top-up
     DEPOSIT_BONUS: float = 0.0      # default bonus % for every method
+    # The smallest top-up, given in the currency the player actually pays in.
+    # 50 roubles, 50 stars and 0.5 TON.
+    MIN_DEPOSIT_RUB: float = 50.0
+    MIN_DEPOSIT_STARS: float = 50.0
+    MIN_DEPOSIT_TON: float = 0.5
     # Card / QR details shown to the player for СБП.
     SBP_HOLDER: str = ""
     SBP_BANK: str = ""

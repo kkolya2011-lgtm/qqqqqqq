@@ -90,13 +90,22 @@ def _bonus_percent_for(method: str) -> float:
     return base
 
 
+def _min_for(method: str) -> float:
+    """The smallest payment, expressed in the currency the player pays in."""
+    if method == METHOD_STARS:
+        return settings.MIN_DEPOSIT_STARS
+    if method == METHOD_SBP:
+        return settings.MIN_DEPOSIT_RUB
+    if method == METHOD_TON:
+        return settings.MIN_DEPOSIT_TON
+    return settings.MIN_DEPOSIT
+
+
 def quote(method: str, amount_ton: float) -> DepositQuote:
     """Convert a TON amount into the payment the player has to make."""
     if method not in METHODS:
         raise DepositError("Неподдерживаемый способ пополнения")
-    amount_ton = round(float(amount_ton), 6)
-    if amount_ton < settings.MIN_DEPOSIT:
-        raise DepositError(f"Минимальная сумма пополнения: {settings.MIN_DEPOSIT} TON")
+    amount_ton = float(amount_ton)
     if amount_ton > settings.MAX_DEPOSIT:
         raise DepositError(f"Максимальная сумма пополнения: {settings.MAX_DEPOSIT} TON")
 
@@ -104,12 +113,23 @@ def quote(method: str, amount_ton: float) -> DepositQuote:
     if rate <= 0:
         raise DepositError("Способ пополнения временно недоступен")
 
+    # The minimum is set in the currency the player pays with: 50 roubles,
+    # 50 stars or 0.5 TON.
+    min_paid = _min_for(method)
+    min_ton = min_paid * rate
+    if amount_ton < min_ton:
+        raise DepositError(
+            f"Минимальная сумма пополнения: {min_paid:g} {_currency_for(method)}"
+        )
+
     paid = amount_ton / rate
-    # Stars and roubles are whole units
-    if method == METHOD_STARS:
-        paid = math.ceil(paid)
-    elif method == METHOD_SBP:
-        paid = math.ceil(paid)
+    # Stars and roubles are whole units.  The epsilon absorbs the floating
+    # point noise, so an exact 50 roubles stay 50 and not 51.
+    if method in (METHOD_STARS, METHOD_SBP):
+        paid = math.ceil(paid - 1e-6)
+        # The player pays a whole number of units, so that is what the TON
+        # amount is based on — otherwise 50 roubles would be credited as 51.
+        amount_ton = round(paid * rate, 6)
 
     bonus_percent = _bonus_percent_for(method)
     bonus_ton = round(amount_ton * bonus_percent / 100.0, 6)

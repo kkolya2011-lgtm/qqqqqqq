@@ -33,11 +33,17 @@ const Deposit = {
         <span class="dep-method-icon">${icons[m.id] || '💳'}</span>
         <span class="dep-method-title">${esc(m.title)}</span>
         <span class="dep-method-rate">${rate}</span>
+        <span class="dep-method-min">от ${fmt(m.min)} ${this.unit(m)}</span>
         ${m.bonus_percent > 0 ? `<span class="dep-method-bonus">+${fmt(m.bonus_percent)}%</span>` : ''}
       `;
       el.onclick = () => this.pick(m);
       grid.appendChild(el);
     }
+  },
+
+  // The currency the player types in for a given method.
+  unit(m) {
+    return m.currency === 'RUB' ? '₽' : (m.currency === 'STAR' ? '⭐' : 'TON');
   },
 
   pick(m) {
@@ -50,14 +56,23 @@ const Deposit = {
     document.getElementById('depPay').style.display = 'none';
     document.getElementById('depFormTitle').textContent = `Пополнение через ${m.title}`;
 
+    // The amount is typed in the currency that is actually paid.
     const inp = document.getElementById('depAmount');
-    inp.min = this.min;
-    inp.max = this.max;
-    inp.value = this.min;
+    inp.min = m.min;
+    inp.max = m.max;
+    inp.step = m.currency === 'TON' ? '0.1' : '1';
+    inp.value = m.min;
     inp.focus();
 
     this.updateRate();
     inp.oninput = () => this.updateRate();
+  },
+
+  // How many TON the typed amount is worth.
+  amountTon(m, value) {
+    if (m.id === 'sbp') return Number(value) / m.rate_per_ton_rub;
+    if (m.id === 'stars') return Number(value) * m.rate_per_ton;
+    return Number(value);
   },
 
   updateRate() {
@@ -66,15 +81,9 @@ const Deposit = {
     const amount = Number(document.getElementById('depAmount').value || 0);
     const el = document.getElementById('depRate');
     if (!amount || amount <= 0) { el.textContent = ''; return; }
-    if (m.id === 'sbp') {
-      const rub = Math.ceil(amount * m.rate_per_ton_rub);
-      el.innerHTML = `К оплате: <b>${rub} ₽</b> · начислим <b>${fmt(amount)} TON</b>`;
-    } else if (m.rate_per_ton) {
-      const units = Math.ceil(amount / m.rate_per_ton);
-      el.innerHTML = `К оплате: <b>${units} ⭐</b> · начислим <b>${fmt(amount)} TON</b>`;
-    } else {
-      el.innerHTML = `Начислим <b>${fmt(amount)} TON</b>`;
-    }
+    const ton = this.amountTon(m, amount);
+    const unit = this.unit(m);
+    el.innerHTML = `К оплате: <b>${fmt(amount)} ${unit}</b> · начислим <b>${fmt(ton)} TON</b>`;
   },
 
   async submit() {
@@ -82,12 +91,17 @@ const Deposit = {
     if (!m) { toast('Выберите способ пополнения', 'error'); return; }
     const amount = Number(document.getElementById('depAmount').value || 0);
     if (!amount || amount <= 0) { toast('Введите сумму', 'error'); return; }
+    if (amount < m.min) {
+      toast(`Минимальная сумма: ${fmt(m.min)} ${this.unit(m)}`, 'error');
+      return;
+    }
 
     const btn = document.getElementById('depSubmit');
     btn.disabled = true;
     btn.textContent = 'СОЗДАЁМ...';
     try {
-      const d = await API.createDeposit(m.id, amount);
+      // The server works in TON, the player types in their own currency.
+      const d = await API.createDeposit(m.id, this.amountTon(m, amount));
       this.pending = d;
       this.showPayment(d);
       this.renderHistory();

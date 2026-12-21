@@ -34,6 +34,7 @@ const API = {
 
   config()         { return this.request('/api/config'); },
   me()             { return this.request('/api/me'); },
+  subscription()   { return this.request('/api/subscription'); },
   cases()          { return this.request('/api/cases'); },
   openCase(slug)   { return this.request('/api/cases/open', { method: 'POST', body: { slug } }); },
   history()        { return this.request('/api/history'); },
@@ -68,6 +69,10 @@ const API = {
   adminRejectDeposit(id)  { return this.request(`/api/admin/deposits/${id}/reject`, { method: 'POST', body: { note: 'rejected' } }); },
   adminPromos()      { return this.request('/api/admin/promos'); },
   adminCreatePromo(p) { return this.request('/api/admin/promos', { method: 'POST', body: p }); },
+  adminBroadcasts()  { return this.request('/api/admin/broadcasts'); },
+  adminSendBroadcast(text) {
+    return this.request('/api/admin/broadcasts', { method: 'POST', body: { text } });
+  },
   adminTogglePromo(id) { return this.request(`/api/admin/promos/${id}/toggle`, { method: 'POST' }); },
 
   depositMethods()   { return this.request('/api/deposits/methods'); },
