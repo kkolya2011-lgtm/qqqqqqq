@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from aiogram import Bot
 from aiogram.types import LabeledPrice
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
